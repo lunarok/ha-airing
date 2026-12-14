@@ -18,7 +18,14 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN, SERVICE_EVALUATE, SERVICE_GET_JOURNAL, SERVICE_RESET_JOURNAL
+from .const import (
+    DOMAIN,
+    SERVICE_CLOSE_WINDOWS,
+    SERVICE_EVALUATE,
+    SERVICE_GET_JOURNAL,
+    SERVICE_OPEN_WINDOWS,
+    SERVICE_RESET_JOURNAL,
+)
 from .coordinator import AiringCoordinator
 from .journal import TYPE_MISSED, TYPE_OPENING, build_summary
 
@@ -44,6 +51,9 @@ GET_JOURNAL_SCHEMA = vol.Schema(
 )
 RESET_JOURNAL_SCHEMA = vol.Schema({vol.Optional(ATTR_ALL, default=False): cv.boolean})
 EVALUATE_SCHEMA = vol.Schema({})
+WINDOWS_SCHEMA = vol.Schema(
+    {vol.Optional(ATTR_ROOMS): vol.All(cv.ensure_list, [cv.string])}
+)
 
 
 def _coordinator(hass: HomeAssistant) -> AiringCoordinator:
@@ -84,23 +94,53 @@ def _period(
     return start, end
 
 
+def _rooms(coordinator: AiringCoordinator, call: ServiceCall) -> list[str] | None:
+    """Return the rooms named in the call, None when none is named."""
+    if not call.data.get(ATTR_ROOMS):
+        return None
+    room_ids = []
+    for value in call.data[ATTR_ROOMS]:
+        room_id = coordinator.room_id_for(value)
+        if room_id is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_room",
+                translation_placeholders={"room": value},
+            )
+        room_ids.append(room_id)
+    return room_ids
+
+
+def _motorized_rooms(coordinator: AiringCoordinator, call: ServiceCall) -> list[str]:
+    room_ids = _rooms(coordinator, call)
+    if room_ids is None:
+        return [r for r, room in coordinator.rooms.items() if room.covers]
+    for room_id in room_ids:
+        if not coordinator.rooms[room_id].covers:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_motorized_window",
+                translation_placeholders={"room": coordinator.rooms[room_id].name},
+            )
+    return room_ids
+
+
+async def _async_open_windows(call: ServiceCall) -> None:
+    coordinator = _coordinator(call.hass)
+    await coordinator.async_open_rooms(_motorized_rooms(coordinator, call))
+
+
+async def _async_close_windows(call: ServiceCall) -> None:
+    coordinator = _coordinator(call.hass)
+    await coordinator.async_close_rooms(_motorized_rooms(coordinator, call))
+
+
 async def _async_get_journal(call: ServiceCall) -> ServiceResponse:
     coordinator = _coordinator(call.hass)
     now = dt_util.utcnow()
     start, end = _period(coordinator, call, now)
 
-    room_ids: list[str] | None = None
-    if call.data.get(ATTR_ROOMS):
-        room_ids = []
-        for value in call.data[ATTR_ROOMS]:
-            room_id = coordinator.room_id_for(value)
-            if room_id is None:
-                raise ServiceValidationError(
-                    translation_domain=DOMAIN,
-                    translation_key="unknown_room",
-                    translation_placeholders={"room": value},
-                )
-            room_ids.append(room_id)
+    room_ids = _rooms(coordinator, call)
 
     entries = coordinator.journal.between(start, end, room_ids)
     active = 0
@@ -150,4 +190,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_EVALUATE, _async_evaluate, schema=EVALUATE_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_OPEN_WINDOWS, _async_open_windows, schema=WINDOWS_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_CLOSE_WINDOWS, _async_close_windows, schema=WINDOWS_SCHEMA
     )

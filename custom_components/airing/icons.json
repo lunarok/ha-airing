@@ -6,7 +6,12 @@
         "state": { "off": "mdi:window-closed-variant" }
       },
       "rain": { "default": "mdi:weather-rainy" },
-      "someone_home": { "default": "mdi:home-account" }
+      "someone_home": { "default": "mdi:home-account" },
+      "forgotten_windows": {
+        "default": "mdi:window-open-variant",
+        "state": { "off": "mdi:window-closed-variant" }
+      },
+      "night_cooling_active": { "default": "mdi:weather-night" }
     },
     "sensor": {
       "advice": {
@@ -25,10 +30,12 @@
       "minutes_open_today": { "default": "mdi:timer-outline" },
       "missed_today": { "default": "mdi:alert-circle-outline" },
       "last_drop": { "default": "mdi:water-minus" },
-      "outdoor_absolute_humidity": { "default": "mdi:water-outline" }
+      "outdoor_absolute_humidity": { "default": "mdi:water-outline" },
+      "cooling_temperature": { "default": "mdi:home-thermometer" }
     },
     "switch": {
       "tracked": { "default": "mdi:eye", "state": { "off": "mdi:eye-off" } },
+      "night_cooling": { "default": "mdi:weather-night" },
       "suspend_notifications": {
         "default": "mdi:bell",
         "state": { "on": "mdi:bell-off" }
@@ -38,6 +45,8 @@
   "services": {
     "get_journal": { "service": "mdi:notebook-outline" },
     "reset_journal": { "service": "mdi:notebook-remove-outline" },
-    "evaluate": { "service": "mdi:refresh" }
+    "evaluate": { "service": "mdi:refresh" },
+    "open_windows": { "service": "mdi:window-open-variant" },
+    "close_windows": { "service": "mdi:window-closed-variant" }
   }
 }

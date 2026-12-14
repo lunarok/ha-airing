@@ -30,6 +30,7 @@ class Journal:
         self.entries: list[dict[str, Any]] = []
         self.reset_at: datetime | None = None
         self.ongoing: dict[str, dict[str, Any]] = {}
+        self.cooling: dict[str, Any] = {}
 
     async def async_load(self) -> None:
         """Load the journal from storage."""
@@ -38,12 +39,14 @@ class Journal:
         reset_at = data.get("reset_at")
         self.reset_at = dt_util.parse_datetime(reset_at) if reset_at else None
         self.ongoing = dict(data.get("ongoing", {}))
+        self.cooling = dict(data.get("cooling", {}))
 
     def _data(self) -> dict[str, Any]:
         return {
             "entries": self.entries,
             "reset_at": self.reset_at.isoformat() if self.reset_at else None,
             "ongoing": self.ongoing,
+            "cooling": self.cooling,
         }
 
     def _schedule_save(self) -> None:
@@ -71,6 +74,13 @@ class Journal:
             return
         if self.ongoing.get(room_id) != opening:
             self.ongoing[room_id] = opening
+            self._schedule_save()
+
+    def set_cooling(self, active: bool, opened: list[str]) -> None:
+        """Remember the windows opened by the night cooling (across restarts)."""
+        cooling = {"active": active, "opened": list(opened)}
+        if cooling != self.cooling:
+            self.cooling = cooling
             self._schedule_save()
 
     def reset(self, now: datetime, *, clear: bool = False) -> None:

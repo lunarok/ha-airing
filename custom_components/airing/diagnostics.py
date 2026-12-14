@@ -28,7 +28,10 @@ async def async_get_config_entry_diagnostics(
     return {
         "options": async_redact_data(dict(entry.options), TO_REDACT),
         "rooms": {
-            subentry_id: {"title": subentry.title, "data": dict(subentry.data)}
+            subentry_id: {
+                "title": subentry.title,
+                "data": async_redact_data(dict(subentry.data), TO_REDACT),
+            }
             for subentry_id, subentry in entry.subentries.items()
         },
         "runtime": runtime,

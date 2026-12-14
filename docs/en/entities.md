@@ -16,6 +16,26 @@
 | Last humidity drop | `sensor`, g/m³ | Effect of the last airing (before − after). |
 | Tracked | `switch` | Off: no opportunity, proposal or journal for the room. |
 
+### Comfort values
+
+The values of the Thermal Comfort integration, for each room and for outdoors (outdoor ones on the house device). The most useful are **enabled**; the others exist **disabled**, enable them from the entity settings.
+
+| Entity | Unit or states | Enabled |
+|---|---|---|
+| Dew point perception | `dry` … `severely_high` | yes |
+| Frost point | °C | yes |
+| Frost risk | `no_risk`, `unlikely`, `probable`, `high` | yes |
+| Heat index | °C | yes |
+| Humidex, Humidex perception | index, `comfortable` … `heat_stroke` | yes |
+| Relative strain perception | states, attribute `relative_strain_index` (26–35 °C) | no |
+| Summer / Winter Scharlau perception | states, attribute with the index | no |
+| Summer simmer index, Summer simmer perception | °C, states | no |
+| Wet-bulb temperature | °C | no |
+| Thom's discomfort index, Thom's discomfort perception | °C, states | no |
+| Humidity ratio | g/kg | no |
+| Moist air enthalpy | kJ/kg | no |
+| Vapor pressure deficit | kPa | no |
+
 ## House
 
 | Entity | Type |
@@ -23,4 +43,9 @@
 | Rain | `binary_sensor` |
 | Someone at home | `binary_sensor` (attribute `persons`) |
 | Outdoor absolute humidity | `sensor`, g/m³ |
+| Outdoor dew point and comfort values | `sensor` (see above) |
+| Forgotten windows | `binary_sensor` (problem); attributes `windows`, `reasons` (`rain`, `cold`) |
+| Night cooling | `switch` (off by default) |
+| Night cooling running | `binary_sensor`; attribute `windows` (the ones it opened) |
+| Night cooling indoor temperature | `sensor`, °C (average of its sensors) |
 | Suspend notifications | `switch` (holidays) |

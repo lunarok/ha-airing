@@ -24,7 +24,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up the switches."""
     coordinator = entry.runtime_data
-    async_add_entities([SuspendNotificationsSwitch(coordinator)])
+    async_add_entities(
+        [SuspendNotificationsSwitch(coordinator), NightCoolingSwitch(coordinator)]
+    )
     for room in coordinator.rooms.values():
         async_add_entities(
             [RoomTrackedSwitch(coordinator, room)], config_subentry_id=room.room_id
@@ -93,3 +95,31 @@ class SuspendNotificationsSwitch(AiringEntity, SwitchEntity, RestoreEntity):
         """Resume notifications."""
         self.coordinator.notifications_suspended = False
         await self.coordinator.async_evaluate()
+
+
+class NightCoolingSwitch(AiringEntity, SwitchEntity, RestoreEntity):
+    """Let the integration open and close the cooling windows at night."""
+
+    def __init__(self, coordinator: AiringCoordinator) -> None:
+        """Initialize."""
+        super().__init__(coordinator, "night_cooling")
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last state (off by default)."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last is not None and last.state in (STATE_ON, STATE_OFF):
+            self.coordinator.cooling_enabled = last.state == STATE_ON
+
+    @property
+    def is_on(self) -> bool:
+        """Return True when the night cooling is allowed."""
+        return self.coordinator.cooling_enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Allow the night cooling."""
+        await self.coordinator.async_set_cooling_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Stop the night cooling: what it opened is closed."""
+        await self.coordinator.async_set_cooling_enabled(False)

@@ -85,6 +85,7 @@ class OutdoorReadings:
     humidity: float | None = None
     absolute_humidity: float | None = None
     raining: bool = False
+    comfort: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -96,6 +97,7 @@ class RoomReadings:
     absolute_humidity: float | None = None
     dew_point: float | None = None
     is_open: bool | None = False
+    comfort: dict[str, Any] = field(default_factory=dict)
 
     @property
     def known(self) -> bool:

@@ -12,13 +12,17 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    UnitOfPressure,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import ADVICE_OPTIONS
 from .coordinator import AiringConfigEntry, AiringCoordinator
-from .engine import RoomTracker
+from .engine import OutdoorReadings, RoomReadings, RoomTracker
 from .entity import AiringEntity, AiringRoomEntity
 
 PARALLEL_UPDATES = 0
@@ -106,6 +110,171 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class ComfortDescription(SensorEntityDescription):
+    """Describe a comfort value (computed from temperature and humidity)."""
+
+    attribute: str | None = None
+
+
+def _temperature(key: str, *, enabled: bool = True) -> ComfortDescription:
+    return ComfortDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_registry_enabled_default=enabled,
+    )
+
+
+def _perception(
+    key: str, options: list[str], attribute: str | None = None, *, enabled: bool
+) -> ComfortDescription:
+    return ComfortDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.ENUM,
+        options=options,
+        attribute=attribute,
+        entity_registry_enabled_default=enabled,
+    )
+
+
+_SCHARLAU = [
+    "outside_calculable_range",
+    "comfortable",
+    "slightly_uncomfortable",
+    "moderately_uncomfortable",
+    "highly_uncomfortable",
+]
+
+# The values of the Thermal Comfort integration. The most useful ones are
+# enabled; the others can be enabled from the entity settings.
+COMFORT_SENSORS: tuple[ComfortDescription, ...] = (
+    _perception(
+        "dew_point_perception",
+        [
+            "dry",
+            "very_comfortable",
+            "comfortable",
+            "ok_but_humid",
+            "somewhat_uncomfortable",
+            "quite_uncomfortable",
+            "extremely_uncomfortable",
+            "severely_high",
+        ],
+        enabled=True,
+    ),
+    _temperature("frost_point"),
+    _perception(
+        "frost_risk", ["no_risk", "unlikely", "probable", "high"], enabled=True
+    ),
+    _temperature("heat_index"),
+    ComfortDescription(
+        key="humidex",
+        translation_key="humidex",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    _perception(
+        "humidex_perception",
+        [
+            "comfortable",
+            "noticeable_discomfort",
+            "evident_discomfort",
+            "great_discomfort",
+            "dangerous_discomfort",
+            "heat_stroke",
+        ],
+        enabled=True,
+    ),
+    _perception(
+        "relative_strain_perception",
+        [
+            "outside_calculable_range",
+            "comfortable",
+            "slight_discomfort",
+            "discomfort",
+            "significant_discomfort",
+            "extreme_discomfort",
+        ],
+        "relative_strain_index",
+        enabled=False,
+    ),
+    _perception(
+        "summer_scharlau_perception",
+        _SCHARLAU,
+        "summer_scharlau_index",
+        enabled=False,
+    ),
+    _perception(
+        "winter_scharlau_perception",
+        _SCHARLAU,
+        "winter_scharlau_index",
+        enabled=False,
+    ),
+    _temperature("summer_simmer_index", enabled=False),
+    _perception(
+        "summer_simmer_perception",
+        [
+            "cool",
+            "slightly_cool",
+            "comfortable",
+            "slightly_warm",
+            "increasing_discomfort",
+            "extremely_warm",
+            "danger_of_heatstroke",
+            "extreme_danger_of_heatstroke",
+            "circulatory_collapse_imminent",
+        ],
+        enabled=False,
+    ),
+    _temperature("wet_bulb_temperature", enabled=False),
+    _temperature("thoms_discomfort_index", enabled=False),
+    _perception(
+        "thoms_discomfort_perception",
+        [
+            "no_discomfort",
+            "less_than_half",
+            "more_than_half",
+            "most",
+            "everyone",
+            "dangerous",
+        ],
+        enabled=False,
+    ),
+    ComfortDescription(
+        key="humidity_ratio",
+        translation_key="humidity_ratio",
+        native_unit_of_measurement="g/kg",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_registry_enabled_default=False,
+    ),
+    ComfortDescription(
+        key="moist_air_enthalpy",
+        translation_key="moist_air_enthalpy",
+        native_unit_of_measurement="kJ/kg",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_registry_enabled_default=False,
+    ),
+    ComfortDescription(
+        key="vapor_pressure_deficit",
+        translation_key="vapor_pressure_deficit",
+        device_class=SensorDeviceClass.PRESSURE,
+        native_unit_of_measurement=UnitOfPressure.KPA,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_registry_enabled_default=False,
+    ),
+)
+
+OUTDOOR_DEW_POINT = _temperature("dew_point")
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: AiringConfigEntry,
@@ -113,15 +282,48 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    async_add_entities([OutdoorAbsoluteHumiditySensor(coordinator)])
+    async_add_entities(
+        [
+            OutdoorAbsoluteHumiditySensor(coordinator),
+            FloorTemperatureSensor(coordinator),
+            *(
+                OutdoorComfortSensor(coordinator, description)
+                for description in (OUTDOOR_DEW_POINT, *COMFORT_SENSORS)
+            ),
+        ]
+    )
     for room in coordinator.rooms.values():
         async_add_entities(
             [
-                AiringRoomSensor(coordinator, room, description)
-                for description in ROOM_SENSORS
+                *(
+                    AiringRoomSensor(coordinator, room, description)
+                    for description in ROOM_SENSORS
+                ),
+                *(
+                    RoomComfortSensor(coordinator, room, description)
+                    for description in COMFORT_SENSORS
+                ),
             ],
             config_subentry_id=room.room_id,
         )
+
+
+def _comfort_value(
+    readings: RoomReadings | OutdoorReadings, description: ComfortDescription
+) -> Any:
+    value = readings.comfort.get(description.key)
+    if isinstance(value, float):
+        return round(value, 2)
+    return value
+
+
+def _comfort_attributes(
+    readings: RoomReadings | OutdoorReadings, description: ComfortDescription
+) -> dict[str, Any] | None:
+    if description.attribute is None:
+        return None
+    value = readings.comfort.get(description.attribute)
+    return {description.attribute: _rounded(value)}
 
 
 class AiringRoomSensor(AiringRoomEntity, SensorEntity):
@@ -160,3 +362,70 @@ class OutdoorAbsoluteHumiditySensor(AiringEntity, SensorEntity):
     def native_value(self) -> float | None:
         """Return the value."""
         return _rounded(self.coordinator.outdoor.absolute_humidity)
+
+
+class RoomComfortSensor(AiringRoomEntity, SensorEntity):
+    """A comfort value of a room."""
+
+    entity_description: ComfortDescription
+
+    def __init__(
+        self,
+        coordinator: AiringCoordinator,
+        room: Any,
+        description: ComfortDescription,
+    ) -> None:
+        """Initialize."""
+        super().__init__(coordinator, room, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> Any:
+        """Return the value."""
+        return _comfort_value(self.tracker.readings, self.entity_description)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the index behind a perception."""
+        return _comfort_attributes(self.tracker.readings, self.entity_description)
+
+
+class OutdoorComfortSensor(AiringEntity, SensorEntity):
+    """A comfort value of the outdoor air."""
+
+    entity_description: ComfortDescription
+
+    def __init__(
+        self, coordinator: AiringCoordinator, description: ComfortDescription
+    ) -> None:
+        """Initialize."""
+        super().__init__(coordinator, f"outdoor_{description.key}")
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> Any:
+        """Return the value."""
+        return _comfort_value(self.coordinator.outdoor, self.entity_description)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the index behind a perception."""
+        return _comfort_attributes(self.coordinator.outdoor, self.entity_description)
+
+
+class FloorTemperatureSensor(AiringEntity, SensorEntity):
+    """Average temperature used by the night cooling."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: AiringCoordinator) -> None:
+        """Initialize."""
+        super().__init__(coordinator, "cooling_temperature")
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the value."""
+        return _rounded(self.coordinator.floor_temperature)

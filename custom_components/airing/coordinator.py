@@ -7,8 +7,12 @@ from datetime import datetime, time, timedelta
 import logging
 from typing import Any
 
+from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_FRIENDLY_NAME,
+    ATTR_SUPPORTED_FEATURES,
     ATTR_UNIT_OF_MEASUREMENT,
     STATE_HOME,
     STATE_ON,
@@ -19,6 +23,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import (
     async_call_later,
@@ -30,11 +35,22 @@ from homeassistant.util import dt as dt_util
 
 from . import calc, texts
 from .const import (
+    ACTION_CLOSE_ALL,
+    ACTION_CLOSE_PREFIX,
     ACTION_OK_ALL,
     ACTION_OK_PREFIX,
+    ACTION_OPEN_ALL,
+    ACTION_OPEN_PREFIX,
+    ACTION_PREFIX,
     CONF_ABSOLUTE_HUMIDITY,
     CONF_AREA,
     CONF_CLEAR_TIME,
+    CONF_COOLING_COVERS,
+    CONF_COOLING_TEMPERATURE,
+    CONF_DAY_END,
+    CONF_DAY_START,
+    CONF_DAY_VALUES,
+    CONF_EXTRA_WINDOWS,
     CONF_HUMIDITY,
     CONF_NIGHT_END,
     CONF_NIGHT_ENTITY,
@@ -42,6 +58,7 @@ from .const import (
     CONF_NIGHT_START,
     CONF_NIGHT_VALUES,
     CONF_NOTIFY_MODE,
+    CONF_OPEN_POSITION,
     CONF_OPENINGS,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_HUMIDITY,
@@ -52,20 +69,39 @@ from .const import (
     CONF_RETURN_DELAY,
     CONF_SHORT_AIRING_OUTDOOR,
     CONF_TEMPERATURE,
+    CONF_WIND_GUST,
+    COVER_RETRY_SECONDS,
     DEFAULTS,
     DOMAIN,
+    EVENT_NIGHT_COOLING_CLOSED,
+    EVENT_NIGHT_COOLING_OPENED,
     EVENT_OPENING_CLOSED,
     EVENT_OPPORTUNITY_ENDED,
     EVENT_OPPORTUNITY_STARTED,
+    EVENT_SAFETY_CLOSED,
+    EVENT_WINDOW_FORGOTTEN,
+    EVENT_WINDOWS_OPENED,
+    FORGOTTEN_COLD,
+    FORGOTTEN_RAIN,
+    MAX_BUTTONS,
     MAX_BUTTONS_PER_ROOM,
     MOBILE_APP_ACTION_EVENT,
     NIGHT_MODE_ENTITY,
     NOTIFY_MODE_MOBILE_APP,
+    NOTIFY_MODE_PERSISTENT,
     STARTUP_GRACE_SECONDS,
     SUBENTRY_ROOM,
     TAG_CLOSE,
+    TAG_COOLING,
+    TAG_FORGOTTEN,
     TAG_PROPOSAL,
     UPDATE_INTERVAL_SECONDS,
+)
+from .cooling import (
+    CoolingInputs,
+    CoolingThresholds,
+    NightCooling,
+    safety_reason,
 )
 from .engine import (
     OutdoorReadings,
@@ -74,6 +110,7 @@ from .engine import (
     RoomTracker,
     Thresholds,
 )
+from .forgotten import ForgottenThresholds, ForgottenWindows
 from .journal import TYPE_MISSED, TYPE_OPENING, Journal
 from .notifier import Notifier
 
@@ -82,6 +119,14 @@ _LOGGER = logging.getLogger(__name__)
 _INVALID = (STATE_UNKNOWN, STATE_UNAVAILABLE, "", None)
 
 type AiringConfigEntry = ConfigEntry[AiringCoordinator]
+
+_SPEED_TO_KMH = {"km/h": 1.0, "m/s": 3.6, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
+
+
+def _comfort(temperature: float | None, humidity: float | None) -> dict[str, Any]:
+    if temperature is None or humidity is None or humidity <= 0:
+        return {}
+    return calc.comfort(temperature, humidity)
 
 
 @dataclass(slots=True)
@@ -95,6 +140,8 @@ class RoomConfig:
     humidity: list[str]
     absolute_humidity: list[str]
     openings: list[str]
+    persons: list[str] = field(default_factory=list)
+    open_position: int = int(DEFAULTS[CONF_OPEN_POSITION])
 
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> RoomConfig:
@@ -108,7 +155,21 @@ class RoomConfig:
             humidity=list(data.get(CONF_HUMIDITY, [])),
             absolute_humidity=list(data.get(CONF_ABSOLUTE_HUMIDITY, [])),
             openings=list(data.get(CONF_OPENINGS, [])),
+            persons=list(data.get(CONF_PERSONS, [])),
+            open_position=int(
+                data.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION])
+            ),
         )
+
+    @property
+    def covers(self) -> list[str]:
+        """Return the motorized windows of the room."""
+        return [e for e in self.openings if e.startswith("cover.")]
+
+    @property
+    def windows(self) -> list[str]:
+        """Return the manual openings (contact sensors) of the room."""
+        return [e for e in self.openings if not e.startswith("cover.")]
 
     @property
     def entities(self) -> list[str]:
@@ -125,11 +186,10 @@ class RoomConfig:
 class NotificationState:
     """What has been sent, to avoid repeating it."""
 
-    proposal_rooms: set[str] = field(default_factory=set)
-    proposal_sent: bool = False
+    # person -> rooms of the notification they received
+    proposal: dict[str, tuple[str, ...]] = field(default_factory=dict)
     acknowledged: set[str] = field(default_factory=set)
-    close_rooms: set[str] = field(default_factory=set)
-    close_sent: bool = False
+    close: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def _parse_time(value: str) -> time:
@@ -156,6 +216,8 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         options = dict(entry.options)
         self.options = options
         self.thresholds = Thresholds.from_options(options)
+        self.cooling_thresholds = CoolingThresholds.from_options(options)
+        self.forgotten_thresholds = ForgottenThresholds.from_options(options)
         self.notifier = Notifier(hass, options)
         self.journal = Journal(hass, entry.entry_id)
         self.rooms: dict[str, RoomConfig] = {
@@ -169,8 +231,17 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         }
         self.tracked: dict[str, bool] = dict.fromkeys(self.rooms, True)
         self.notifications_suspended = False
+        self.cooling_enabled = False
+        self.cooling = NightCooling()
+        self.forgotten = ForgottenWindows()
         self.outdoor = OutdoorReadings()
         self.night = False
+        self.day = True
+        self.gust: float | None = None
+        self.floor_temperature: float | None = None
+        self.safety: str | None = None
+        self._started_at = dt_util.utcnow()
+        self._cover_commands: dict[str, datetime] = {}
         self.present: list[str] = []
         self.notifications = NotificationState()
         self.lang = texts.language(hass.config.language)
@@ -198,6 +269,10 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             *opts.get(CONF_OUTDOOR_HUMIDITY, []),
             *opts.get(CONF_OUTDOOR_ABSOLUTE_HUMIDITY, []),
             *opts.get(CONF_RAIN, []),
+            *opts.get(CONF_WIND_GUST, []),
+            *opts.get(CONF_EXTRA_WINDOWS, []),
+            *opts.get(CONF_COOLING_COVERS, []),
+            *opts.get(CONF_COOLING_TEMPERATURE, []),
             *self.persons,
             self.zone,
         ]
@@ -207,6 +282,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             entities.append(opts[CONF_NIGHT_ENTITY])
         for room in self.rooms.values():
             entities.extend(room.entities)
+            entities.extend(room.persons)
         return list(dict.fromkeys(entities))
 
     async def async_setup(self) -> None:
@@ -215,6 +291,9 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         for room_id, opening in self.journal.ongoing.items():
             if (tracker := self.trackers.get(room_id)) is not None:
                 tracker.restore_opening(opening)
+        cooling = self.journal.cooling
+        self.cooling.active = bool(cooling.get("active"))
+        self.cooling.opened = list(cooling.get("opened", []))
         self.present = self._present_persons()
 
         self._unsubs.append(
@@ -312,6 +391,17 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return None
         return calc.absolute_humidity(temperature, humidity)
 
+    def _read_gust(self) -> float | None:
+        """Return the strongest gust in km/h."""
+        values = []
+        for entity_id in self.options.get(CONF_WIND_GUST, []):
+            if (value := self._number(entity_id)) is None:
+                continue
+            state = self.hass.states.get(entity_id)
+            unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) if state else None
+            values.append(value * _SPEED_TO_KMH.get(str(unit), 1.0))
+        return max(values) if values else None
+
     def _read_outdoor(self) -> OutdoorReadings:
         opts = self.options
         temperature = self._mean(
@@ -319,6 +409,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         )
         humidity = self._mean(opts.get(CONF_OUTDOOR_HUMIDITY, []))
         return OutdoorReadings(
+            comfort=_comfort(temperature, humidity),
             temperature=temperature,
             humidity=humidity,
             absolute_humidity=self._read_absolute(
@@ -337,6 +428,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         )
         is_open = self._any_on(room.openings) if room.openings else False
         return RoomReadings(
+            comfort=_comfort(temperature, humidity),
             temperature=temperature,
             humidity=humidity,
             absolute_humidity=self._read_absolute(
@@ -365,6 +457,26 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return start <= current < end
         return current >= start or current < end
 
+    def _is_day(self, now: datetime) -> bool:
+        """Return True during the day (no night cooling)."""
+        opts = self.options
+        if opts.get(CONF_NIGHT_MODE) == NIGHT_MODE_ENTITY:
+            values = opts.get(CONF_DAY_VALUES) or []
+            if not values:
+                return not self.night
+            entity_id = opts.get(CONF_NIGHT_ENTITY)
+            state = self.hass.states.get(entity_id) if entity_id else None
+            # Unknown: treat as day, so that nothing is opened.
+            return state is None or state.state in values
+        start = _parse_time(opts.get(CONF_DAY_START) or str(DEFAULTS[CONF_DAY_START]))
+        end = _parse_time(opts.get(CONF_DAY_END) or str(DEFAULTS[CONF_DAY_END]))
+        current = dt_util.as_local(now).time()
+        if start == end:
+            return True
+        if start < end:
+            return start <= current < end
+        return current >= start or current < end
+
     def _present_persons(self) -> list[str]:
         zone = self.hass.states.get(self.zone)
         in_zone: set[str] = set()
@@ -388,6 +500,44 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     def someone_home(self) -> bool:
         """Return True when someone is at home."""
         return bool(self.present)
+
+    def known_persons(self) -> list[str]:
+        """Return the people allowed by default (all people when none is set)."""
+        if self.persons:
+            return self.persons
+        persons = set(self.hass.states.async_entity_ids("person"))
+        if (zone := self.hass.states.get(self.zone)) is not None:
+            persons.update(zone.attributes.get("persons", []))
+        return sorted(persons)
+
+    def authorized(self, room_id: str) -> list[str]:
+        """Return the people who receive the notifications of a room."""
+        return self.rooms[room_id].persons or self.known_persons()
+
+    def _room_targets(self, room_id: str) -> list[str]:
+        """Return the people to notify about a room.
+
+        People at home, or anywhere when they can open or close the room's
+        motorized windows from their phone.
+        """
+        authorized = self.authorized(room_id)
+        if self.rooms[room_id].covers:
+            return authorized
+        return [person for person in authorized if person in self.present]
+
+    def _targets(self, rooms: list[str]) -> dict[str, tuple[str, ...]]:
+        """Return person -> rooms (in config order) to notify."""
+        result: dict[str, list[str]] = {}
+        for room_id in self.rooms:
+            if room_id not in rooms:
+                continue
+            for person in self._room_targets(room_id):
+                result.setdefault(person, []).append(room_id)
+        return {person: tuple(r) for person, r in result.items()}
+
+    def _house_recipients(self) -> list[str]:
+        """People at home, or everyone allowed when nobody is at home."""
+        return list(self.present) or self.known_persons()
 
     # ------------------------------------------------------------ evaluation
 
@@ -447,6 +597,16 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             self.journal.set_ongoing(room_id, tracker.persistable_opening())
         await self._async_update_proposal()
         await self._async_update_close()
+        self.gust = self._read_gust()
+        self.day = self._is_day(now)
+        self.floor_temperature = self._mean(
+            self.options.get(CONF_COOLING_TEMPERATURE, []), temperature=True
+        )
+        if now - self._started_at >= timedelta(seconds=STARTUP_GRACE_SECONDS):
+            # No physical action while the sensors may still be starting.
+            await self._async_update_cooling(now)
+            await self._async_update_safety(now)
+        await self._async_update_forgotten(now)
         if notify_listeners:
             self.async_set_updated_data(None)
 
@@ -526,10 +686,13 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     # ---------------------------------------------------------- notifications
 
     def _all_recipients(self) -> list[str]:
-        if self.persons:
-            return self.persons
-        zone = self.hass.states.get(self.zone)
-        return list(zone.attributes.get("persons", [])) if zone else []
+        recipients = list(self.persons)
+        if not recipients:
+            zone = self.hass.states.get(self.zone)
+            recipients = list(zone.attributes.get("persons", [])) if zone else []
+        for room in self.rooms.values():
+            recipients.extend(room.persons)
+        return list(dict.fromkeys(recipients))
 
     def _pending_rooms(self) -> list[str]:
         """Active, tracked rooms not acknowledged with Ok, in config order."""
@@ -541,30 +704,70 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             and room_id not in self.notifications.acknowledged
         ]
 
-    async def _async_update_proposal(self, *, force: bool = False) -> None:
+    def _groups(
+        self, targets: dict[str, tuple[str, ...]]
+    ) -> dict[tuple[str, ...], list[str]]:
+        """Group the people who get the same rooms: one notification each."""
+        if self.notifier.mode == NOTIFY_MODE_PERSISTENT:
+            # A single Home Assistant notification: every room in it.
+            rooms = {room for value in targets.values() for room in value}
+            ordered = tuple(room_id for room_id in self.rooms if room_id in rooms)
+            return {ordered: list(targets)} if ordered else {}
+        groups: dict[tuple[str, ...], list[str]] = {}
+        for person, rooms in targets.items():
+            groups.setdefault(rooms, []).append(person)
+        return groups
+
+    async def _async_clear_people(
+        self,
+        tag: str,
+        sent: dict[str, tuple[str, ...]],
+        targets: dict[str, tuple[str, ...]],
+    ) -> None:
+        """Remove the notification of the people who have nothing left."""
+        stale = [person for person in sent if person not in targets]
+        if not stale:
+            return
+        for person in stale:
+            del sent[person]
+        if self.notifier.mode == NOTIFY_MODE_PERSISTENT and sent:
+            return
+        await self.notifier.async_clear(tag=tag, recipients=stale)
+
+    async def _async_update_proposal(
+        self, *, force: bool = False, refresh: bool = False
+    ) -> None:
+        """Send, update or remove the proposal.
+
+        force: send again to everyone (return home). refresh: send again to the
+        people whose list of rooms changed (Ok pressed).
+        """
         state = self.notifications
         active = {room_id for room_id, t in self.trackers.items() if t.active}
         # An "Ok" lasts for the airing window: it ends with the opportunity.
         state.acknowledged &= active
         pending = self._pending_rooms()
-        state.proposal_rooms &= set(pending)
-        if not pending:
-            if state.proposal_sent:
-                state.proposal_sent = False
-                await self.notifier.async_clear(
-                    tag=TAG_PROPOSAL, recipients=self._all_recipients()
-                )
-            return
-        new_rooms = set(pending) - state.proposal_rooms
-        if not new_rooms and not force:
-            return
-        if self.notifications_suspended or self.night or not self.someone_home:
-            return
-        if self._hold_until is not None and dt_util.utcnow() < self._hold_until:
-            return
-        await self._async_send_proposal(pending)
+        targets = self._targets(pending)
+        await self._async_clear_people(TAG_PROPOSAL, state.proposal, targets)
+        blocked = (
+            self.notifications_suspended
+            or self.night
+            or (self._hold_until is not None and dt_util.utcnow() < self._hold_until)
+        )
+        due = {
+            person: rooms
+            for person, rooms in targets.items()
+            if force
+            or set(rooms) - set(state.proposal.get(person, ()))
+            or (refresh and rooms != state.proposal.get(person))
+        }
+        # What the people still have on their phone: the rooms still pending.
+        for person, rooms in state.proposal.items():
+            state.proposal[person] = tuple(r for r in rooms if r in pending)
+        if due and not blocked:
+            await self._async_send_proposal(due)
 
-    def proposal_message(self, pending: list[str]) -> str:
+    def proposal_message(self, pending: list[str] | tuple[str, ...]) -> str:
         """Return the text of the proposal."""
         parts = []
         for room_id in pending:
@@ -589,108 +792,461 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             ),
         )
 
-    def proposal_actions(self, pending: list[str]) -> list[dict[str, str]]:
-        """One Ok per room up to 3 rooms, a single Ok beyond."""
-        if len(pending) > MAX_BUTTONS_PER_ROOM:
-            return [{"action": ACTION_OK_ALL, "title": texts.text(self.lang, "ok")}]
-        return [
+    def _buttons(
+        self,
+        rooms: list[str] | tuple[str, ...],
+        prefix: str,
+        all_action: str,
+        key: str,
+    ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+        """Return (one button per room, a single button) for these rooms."""
+        per_room = [
             {
-                "action": f"{ACTION_OK_PREFIX}{room_id}",
+                "action": f"{prefix}{room_id}",
                 "title": texts.text(
-                    self.lang, "ok_room", room=self.trackers[room_id].name
+                    self.lang, f"{key}_room", room=self.trackers[room_id].name
                 ),
             }
-            for room_id in pending
+            for room_id in rooms
         ]
-
-    async def _async_send_proposal(self, pending: list[str]) -> None:
-        state = self.notifications
-        await self.notifier.async_send(
-            tag=TAG_PROPOSAL,
-            title=texts.text(self.lang, "title"),
-            message=self.proposal_message(pending),
-            recipients=list(self.present),
-            actions=self.proposal_actions(pending),
+        single = (
+            [{"action": all_action, "title": texts.text(self.lang, key)}]
+            if rooms
+            else []
         )
-        state.proposal_rooms = set(pending)
-        state.proposal_sent = True
+        return per_room, single
+
+    def proposal_actions(
+        self, pending: list[str] | tuple[str, ...]
+    ) -> list[dict[str, str]]:
+        """Ok buttons, and Open buttons for the rooms with motorized windows.
+
+        One Ok per room up to 3 rooms, a single Ok beyond. Phones show at most
+        3 buttons: when Ok and Open buttons do not fit, the Open buttons are
+        grouped first, then the Ok buttons.
+        """
+        ok_rooms, ok_all = self._buttons(pending, ACTION_OK_PREFIX, ACTION_OK_ALL, "ok")
+        if len(pending) > MAX_BUTTONS_PER_ROOM:
+            ok_rooms = ok_all
+        motorized = [r for r in pending if self.rooms[r].covers]
+        open_rooms, open_all = self._buttons(
+            motorized, ACTION_OPEN_PREFIX, ACTION_OPEN_ALL, "open"
+        )
+        for oks, opens in (
+            (ok_rooms, open_rooms),
+            (ok_rooms, open_all),
+            (ok_all, open_rooms),
+        ):
+            if len(oks) + len(opens) <= MAX_BUTTONS:
+                return oks + opens
+        return ok_all + open_all
+
+    async def _async_send_proposal(self, targets: dict[str, tuple[str, ...]]) -> None:
+        state = self.notifications
+        for rooms, persons in self._groups(targets).items():
+            await self.notifier.async_send(
+                tag=TAG_PROPOSAL,
+                title=texts.text(self.lang, "title"),
+                message=self.proposal_message(rooms),
+                recipients=persons,
+                actions=self.proposal_actions(rooms),
+            )
+            for person in persons:
+                state.proposal[person] = rooms
         self._last_proposal_at = dt_util.utcnow()
 
-    async def _async_update_close(self) -> None:
-        state = self.notifications
-        closing = {
+    def _closing_rooms(self) -> list[str]:
+        return [
             room_id
             for room_id, tracker in self.trackers.items()
             if tracker.close_advised_at is not None
             and tracker.readings.is_open
             and self.tracked.get(room_id, True)
+        ]
+
+    async def _async_update_close(self) -> None:
+        state = self.notifications
+        closing = self._closing_rooms()
+        targets = self._targets(closing)
+        await self._async_clear_people(TAG_CLOSE, state.close, targets)
+        for person, rooms in state.close.items():
+            state.close[person] = tuple(r for r in rooms if r in closing)
+        if not targets or self.notifications_suspended:
+            return
+        due = {
+            person: rooms
+            for person, rooms in targets.items()
+            if set(rooms) - set(state.close.get(person, ()))
         }
-        if not closing:
-            state.close_rooms = set()
-            if state.close_sent:
-                state.close_sent = False
-                await self.notifier.async_clear(
-                    tag=TAG_CLOSE, recipients=self._all_recipients()
-                )
+        if not due:
             return
-        new_rooms = closing - state.close_rooms
-        state.close_rooms &= closing
-        if not new_rooms:
-            return
-        if self.notifications_suspended or not self.someone_home:
-            return
-        parts = []
-        for room_id in self.trackers:
-            if room_id not in closing:
-                continue
-            tracker = self.trackers[room_id]
-            parts.append(
+        for rooms, persons in self._groups(due).items():
+            parts = [
                 texts.text(
                     self.lang,
                     "close_room",
-                    room=tracker.name,
-                    inside=texts.number(self.lang, tracker.readings.absolute_humidity),
+                    room=self.trackers[room_id].name,
+                    inside=texts.number(
+                        self.lang, self.trackers[room_id].readings.absolute_humidity
+                    ),
                     outside=texts.number(self.lang, self.outdoor.absolute_humidity),
                 )
+                for room_id in rooms
+            ]
+            motorized = [r for r in rooms if self.rooms[r].covers]
+            per_room, single = self._buttons(
+                motorized, ACTION_CLOSE_PREFIX, ACTION_CLOSE_ALL, "close_button"
             )
-        await self.notifier.async_send(
-            tag=TAG_CLOSE,
-            title=texts.text(self.lang, "title"),
-            message=texts.text(
-                self.lang, "close", rooms=texts.text(self.lang, "room_sep").join(parts)
-            ),
-            recipients=list(self.present),
-        )
-        state.close_rooms = set(closing)
-        state.close_sent = True
+            await self.notifier.async_send(
+                tag=TAG_CLOSE,
+                title=texts.text(self.lang, "title"),
+                message=texts.text(
+                    self.lang,
+                    "close",
+                    rooms=texts.text(self.lang, "room_sep").join(parts),
+                ),
+                recipients=persons,
+                actions=per_room if len(per_room) <= MAX_BUTTONS else single,
+            )
+            for person in persons:
+                state.close[person] = rooms
 
     async def _async_notification_action(self, event: Event) -> None:
         await self.async_handle_action(str(event.data.get("action", "")))
 
     async def async_handle_action(self, action: str) -> None:
-        """Handle an Ok pressed on a notification."""
-        if not action.startswith(ACTION_OK_PREFIX):
+        """Handle a button pressed on a notification."""
+        if not action.startswith(ACTION_PREFIX):
             return
         state = self.notifications
         pending = self._pending_rooms()
         if action == ACTION_OK_ALL:
             state.acknowledged.update(pending)
+        elif action == ACTION_OPEN_ALL:
+            rooms = [r for r in pending if self.rooms[r].covers]
+            if await self.async_open_rooms(rooms, raise_on_unsafe=False):
+                state.acknowledged.update(rooms)
+        elif action == ACTION_CLOSE_ALL:
+            await self.async_close_rooms(
+                [r for r in self._closing_rooms() if self.rooms[r].covers]
+            )
         else:
-            room_id = action.removeprefix(ACTION_OK_PREFIX)
+            for prefix in (ACTION_OK_PREFIX, ACTION_OPEN_PREFIX, ACTION_CLOSE_PREFIX):
+                if action.startswith(prefix):
+                    room_id = action.removeprefix(prefix)
+                    break
+            else:
+                return
             if room_id not in self.trackers:
                 return
-            state.acknowledged.add(room_id)
-        remaining = self._pending_rooms()
-        if remaining:
-            if not self.notifications_suspended and self.someone_home:
-                await self._async_send_proposal(remaining)
-        elif state.proposal_sent:
-            state.proposal_sent = False
-            state.proposal_rooms = set()
-            await self.notifier.async_clear(
-                tag=TAG_PROPOSAL, recipients=self._all_recipients()
-            )
+            if prefix == ACTION_OK_PREFIX:
+                state.acknowledged.add(room_id)
+            elif prefix == ACTION_OPEN_PREFIX:
+                if await self.async_open_rooms([room_id], raise_on_unsafe=False):
+                    state.acknowledged.add(room_id)
+            else:
+                await self.async_close_rooms([room_id])
+        await self._async_update_proposal(refresh=True)
         self.async_update_listeners()
+
+    # ------------------------------------------------------ motorized windows
+
+    def _cover_is_open(self, entity_id: str) -> bool | None:
+        return self._is_on(entity_id)
+
+    def unsafe_reason(self) -> str | None:
+        """Return why motorized windows must not be opened now."""
+        return safety_reason(self.outdoor.raining, self.gust, self.cooling_thresholds)
+
+    async def _async_cover_call(
+        self, entity_id: str, service: str, data: dict[str, Any] | None = None
+    ) -> bool:
+        try:
+            await self.hass.services.async_call(
+                "cover",
+                service,
+                {ATTR_ENTITY_ID: entity_id, **(data or {})},
+                blocking=False,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Airing could not move %s: %s", entity_id, err)
+            return False
+        return True
+
+    async def _async_open_cover(self, entity_id: str, position: int) -> bool:
+        state = self.hass.states.get(entity_id)
+        features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0)) if state else 0
+        if position < 100 and features & CoverEntityFeature.SET_POSITION:
+            return await self._async_cover_call(
+                entity_id, "set_cover_position", {"position": position}
+            )
+        return await self._async_cover_call(entity_id, "open_cover")
+
+    async def _async_close_cover(self, entity_id: str, *, retry: bool = True) -> bool:
+        """Close a cover.
+
+        Without retry, a cover commanded recently is left alone: still open
+        after a close command means an obstacle or a fault.
+        """
+        now = dt_util.utcnow()
+        last = self._cover_commands.get(entity_id)
+        if (
+            not retry
+            and last is not None
+            and now - last < timedelta(seconds=COVER_RETRY_SECONDS)
+        ):
+            return False
+        self._cover_commands[entity_id] = now
+        return await self._async_cover_call(entity_id, "close_cover")
+
+    async def async_open_rooms(
+        self, rooms: list[str], *, raise_on_unsafe: bool = True
+    ) -> bool:
+        """Open the motorized windows of these rooms (Open button, action)."""
+        if (reason := self.unsafe_reason()) is not None:
+            if raise_on_unsafe:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="unsafe_to_open",
+                    translation_placeholders={
+                        "reason": texts.text(self.lang, f"reason_{reason}")
+                    },
+                )
+            _LOGGER.info("Airing does not open the windows: %s", reason)
+            return False
+        opened = False
+        for room_id in rooms:
+            room = self.rooms[room_id]
+            covers = [
+                c
+                for c in room.covers
+                if await self._async_open_cover(c, room.open_position)
+            ]
+            if covers:
+                opened = True
+                self.hass.bus.async_fire(
+                    EVENT_WINDOWS_OPENED,
+                    {
+                        "room_id": room_id,
+                        "room": room.name,
+                        "windows": covers,
+                        "position": room.open_position,
+                    },
+                )
+        return opened
+
+    async def async_close_rooms(self, rooms: list[str]) -> None:
+        """Close the motorized windows of these rooms."""
+        for room_id in rooms:
+            for cover in self.rooms[room_id].covers:
+                await self._async_close_cover(cover)
+
+    def _names(self, entity_ids: list[str]) -> str:
+        names = []
+        for entity_id in entity_ids:
+            state = self.hass.states.get(entity_id)
+            names.append(
+                str(state.attributes.get(ATTR_FRIENDLY_NAME, entity_id))
+                if state
+                else entity_id
+            )
+        return ", ".join(names)
+
+    @property
+    def motorized_windows(self) -> list[str]:
+        """Return every motorized window: rooms and night cooling."""
+        covers = list(self.options.get(CONF_COOLING_COVERS, []))
+        for room in self.rooms.values():
+            covers.extend(room.covers)
+        return list(dict.fromkeys(covers))
+
+    async def _async_update_safety(self, now: datetime) -> None:
+        """Close every open motorized window in the rain or strong wind.
+
+        Even the ones opened by hand.
+        """
+        self.safety = self.unsafe_reason()
+        if self.safety is None:
+            return
+        closed = [
+            cover
+            for cover in self.motorized_windows
+            if self._cover_is_open(cover)
+            and await self._async_close_cover(cover, retry=False)
+        ]
+        if not closed:
+            return
+        self.hass.bus.async_fire(
+            EVENT_SAFETY_CLOSED, {"windows": closed, "reason": self.safety}
+        )
+        if not self.notifications_suspended:
+            await self.notifier.async_send(
+                tag=TAG_COOLING,
+                title=texts.text(self.lang, "title"),
+                message=texts.text(
+                    self.lang,
+                    "safety_closed",
+                    reason=texts.text(self.lang, f"reason_{self.safety}"),
+                    windows=self._names(closed),
+                ),
+                recipients=self._house_recipients(),
+            )
+
+    async def _async_update_cooling(self, now: datetime) -> None:
+        """Open the cooling windows at night, close what was opened."""
+        covers = list(self.options.get(CONF_COOLING_COVERS, []))
+        if not covers:
+            return
+        th = self.cooling_thresholds
+        decision = self.cooling.decide(
+            CoolingInputs(
+                enabled=self.cooling_enabled,
+                day=self.day,
+                floor=self.floor_temperature,
+                outdoor=self.outdoor.temperature,
+                raining=self.outdoor.raining,
+                gust=self.gust,
+                has_gust_sensor=bool(self.options.get(CONF_WIND_GUST)),
+            ),
+            th,
+        )
+        if decision is None:
+            return
+        notify = not self.notifications_suspended
+        if decision.action == "open":
+            opened = [
+                cover
+                for cover in covers
+                if self._cover_is_open(cover) is False
+                and await self._async_open_cover(cover, th.position)
+            ]
+            self.cooling.active = True
+            self.cooling.opened = opened
+            self.journal.set_cooling(True, opened)
+            if not opened:
+                return
+            self.hass.bus.async_fire(
+                EVENT_NIGHT_COOLING_OPENED,
+                {
+                    "windows": opened,
+                    "position": th.position,
+                    "floor_temperature": _round(self.floor_temperature),
+                    "outdoor_temperature": _round(self.outdoor.temperature),
+                },
+            )
+            message = texts.text(
+                self.lang,
+                "cooling_opened",
+                count=len(opened),
+                position=th.position,
+                floor=texts.number(self.lang, self.floor_temperature),
+                outside=texts.number(self.lang, self.outdoor.temperature),
+            )
+        else:
+            closed = [
+                cover
+                for cover in self.cooling.opened
+                if self._cover_is_open(cover) and await self._async_close_cover(cover)
+            ]
+            self.cooling.active = False
+            self.cooling.opened = []
+            self.journal.set_cooling(False, [])
+            if not closed:
+                return
+            self.hass.bus.async_fire(
+                EVENT_NIGHT_COOLING_CLOSED,
+                {"windows": closed, "reason": decision.reason},
+            )
+            message = texts.text(
+                self.lang,
+                "cooling_closed",
+                count=len(closed),
+                reason=texts.text(self.lang, f"reason_{decision.reason}"),
+            )
+        if notify:
+            await self.notifier.async_send(
+                tag=TAG_COOLING,
+                title=texts.text(self.lang, "title"),
+                message=message,
+                recipients=self._house_recipients(),
+            )
+
+    async def async_set_cooling_enabled(self, enabled: bool) -> None:
+        """Turn the night cooling on or off (off closes what it opened)."""
+        self.cooling_enabled = enabled
+        await self.async_evaluate()
+
+    # ------------------------------------------------------ forgotten windows
+
+    @property
+    def manual_windows(self) -> list[str]:
+        """Return the manual windows watched for the rain and the cold."""
+        windows = []
+        for room in self.rooms.values():
+            windows.extend(room.windows)
+        windows.extend(self.options.get(CONF_EXTRA_WINDOWS, []))
+        return list(dict.fromkeys(windows))
+
+    async def _async_update_forgotten(self, now: datetime) -> None:
+        open_since: dict[str, datetime] = {}
+        for entity_id in self.manual_windows:
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.state == STATE_ON:
+                open_since[entity_id] = state.last_changed
+        forgotten = self.forgotten
+        th = self.forgotten_thresholds
+        forgotten.update(
+            now,
+            open_since,
+            raining=self.outdoor.raining,
+            outdoor_temperature=self.outdoor.temperature,
+            th=th,
+        )
+        recipients = self._house_recipients()
+        if forgotten.to_clear(set(open_since)):
+            forgotten.mark_cleared()
+            await self.notifier.async_clear(
+                tag=TAG_FORGOTTEN, recipients=self._all_recipients() or recipients
+            )
+            return
+        if not forgotten.to_notify(now, th):
+            return
+        new = sorted(set(forgotten.forgotten) - forgotten.notified)
+        forgotten.mark_notified(now)
+        rain = [w for w, r in forgotten.forgotten.items() if r == FORGOTTEN_RAIN]
+        cold = [w for w, r in forgotten.forgotten.items() if r == FORGOTTEN_COLD]
+        self.hass.bus.async_fire(
+            EVENT_WINDOW_FORGOTTEN,
+            {
+                "windows": sorted(forgotten.forgotten),
+                "new": new,
+                "reasons": forgotten.reasons,
+                "rain": rain,
+                "cold": cold,
+            },
+        )
+        if self.notifications_suspended:
+            return
+        parts = []
+        if rain:
+            parts.append(
+                texts.text(self.lang, "forgotten_rain", windows=self._names(rain))
+            )
+        if cold:
+            parts.append(
+                texts.text(
+                    self.lang,
+                    "forgotten_cold",
+                    windows=self._names(cold),
+                    outside=texts.number(self.lang, self.outdoor.temperature),
+                )
+            )
+        await self.notifier.async_send(
+            tag=TAG_FORGOTTEN,
+            title=texts.text(self.lang, "title"),
+            message=" ".join(parts),
+            recipients=recipients,
+        )
 
     async def _async_daily_clear(self, _now: datetime) -> None:
         """Remove yesterday's proposal everywhere."""
@@ -819,11 +1375,23 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 for room_id, t in self.trackers.items()
             },
             "notifications": {
-                "proposal_sent": self.notifications.proposal_sent,
-                "proposal_rooms": sorted(self.notifications.proposal_rooms),
+                "proposal_recipients": len(self.notifications.proposal),
+                "proposal_rooms": sorted(
+                    {r for rooms in self.notifications.proposal.values() for r in rooms}
+                ),
                 "acknowledged": sorted(self.notifications.acknowledged),
-                "close_sent": self.notifications.close_sent,
+                "close_recipients": len(self.notifications.close),
             },
+            "day": self.day,
+            "gust": self.gust,
+            "safety": self.safety,
+            "night_cooling": {
+                "enabled": self.cooling_enabled,
+                "active": self.cooling.active,
+                "opened": len(self.cooling.opened),
+                "floor_temperature": self.floor_temperature,
+            },
+            "forgotten_windows": len(self.forgotten.forgotten),
             "journal_entries": len(self.journal.entries),
         }
 

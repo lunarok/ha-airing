@@ -15,6 +15,7 @@ CONF_OUTDOOR_ABSOLUTE_HUMIDITY: Final = "outdoor_absolute_humidity"
 CONF_RAIN: Final = "rain"
 CONF_PERSONS: Final = "persons"
 CONF_PRESENCE_ZONE: Final = "presence_zone"
+CONF_WIND_GUST: Final = "wind_gust"
 
 CONF_NIGHT_MODE: Final = "night_mode"
 NIGHT_MODE_TIME: Final = "time"
@@ -23,6 +24,9 @@ CONF_NIGHT_START: Final = "night_start"
 CONF_NIGHT_END: Final = "night_end"
 CONF_NIGHT_ENTITY: Final = "night_entity"
 CONF_NIGHT_VALUES: Final = "night_values"
+CONF_DAY_START: Final = "day_start"
+CONF_DAY_END: Final = "day_end"
+CONF_DAY_VALUES: Final = "day_values"
 
 CONF_NOTIFY_MODE: Final = "notify_mode"
 NOTIFY_MODE_MOBILE_APP: Final = "mobile_app"
@@ -31,6 +35,9 @@ NOTIFY_MODE_PERSISTENT: Final = "persistent"
 CONF_NOTIFY_ACTION: Final = "notify_action"
 CONF_NOTIFY_DATA: Final = "notify_data"
 CONF_DASHBOARD_LINK: Final = "dashboard_link"
+
+# Room: position of the motorized windows for "Open"
+CONF_OPEN_POSITION: Final = "open_position"
 
 # Thresholds (options)
 CONF_COOL_INDOOR_MIN: Final = "cool_indoor_min"
@@ -48,6 +55,24 @@ CONF_SHORT_AIRING_OUTDOOR: Final = "short_airing_outdoor"
 CONF_RETURN_DELAY: Final = "return_delay"
 CONF_CLEAR_TIME: Final = "clear_time"
 
+# Forgotten windows (options)
+CONF_EXTRA_WINDOWS: Final = "extra_windows"
+CONF_FORGOTTEN_RAIN_DELAY: Final = "forgotten_rain_delay"
+CONF_FORGOTTEN_COLD_AFTER: Final = "forgotten_cold_after"
+CONF_FORGOTTEN_COLD_OUTDOOR: Final = "forgotten_cold_outdoor"
+CONF_FORGOTTEN_REMINDER: Final = "forgotten_reminder"
+
+# Night cooling with motorized windows (options)
+CONF_COOLING_COVERS: Final = "cooling_covers"
+CONF_COOLING_TEMPERATURE: Final = "cooling_temperature"
+CONF_COOLING_POSITION: Final = "cooling_position"
+CONF_COOLING_START_MIN: Final = "cooling_start_min"
+CONF_COOLING_DELTA: Final = "cooling_delta"
+CONF_COOLING_STOP_MIN: Final = "cooling_stop_min"
+CONF_COOLING_CLOSE_DELTA: Final = "cooling_close_delta"
+CONF_GUST_OPEN_MAX: Final = "gust_open_max"
+CONF_GUST_CLOSE: Final = "gust_close"
+
 DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_COOL_INDOOR_MIN: 25.0,
     CONF_COOL_DELTA: 2.0,
@@ -63,6 +88,20 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_SHORT_AIRING_OUTDOOR: 10.0,
     CONF_RETURN_DELAY: 10,
     CONF_CLEAR_TIME: "04:00:00",
+    CONF_DAY_START: "08:00:00",
+    CONF_DAY_END: "20:00:00",
+    CONF_FORGOTTEN_RAIN_DELAY: 2,
+    CONF_FORGOTTEN_COLD_AFTER: 30,
+    CONF_FORGOTTEN_COLD_OUTDOOR: 15.0,
+    CONF_FORGOTTEN_REMINDER: 60,
+    CONF_COOLING_POSITION: 25,
+    CONF_COOLING_START_MIN: 23.0,
+    CONF_COOLING_DELTA: 2.0,
+    CONF_COOLING_STOP_MIN: 21.0,
+    CONF_COOLING_CLOSE_DELTA: 0.5,
+    CONF_GUST_OPEN_MAX: 30.0,
+    CONF_GUST_CLOSE: 40.0,
+    CONF_OPEN_POSITION: 100,
     CONF_NIGHT_START: "22:00:00",
     CONF_NIGHT_END: "07:00:00",
     CONF_PRESENCE_ZONE: "zone.home",
@@ -77,6 +116,7 @@ CONF_TEMPERATURE: Final = "temperature"
 CONF_HUMIDITY: Final = "humidity"
 CONF_ABSOLUTE_HUMIDITY: Final = "absolute_humidity"
 CONF_OPENINGS: Final = "openings"
+# Room CONF_PERSONS: authorized people of the room (empty: the global ones)
 
 # Reasons and advice
 REASON_COOL: Final = "cool"
@@ -97,19 +137,35 @@ ADVICE_OPTIONS: Final = [
 EVENT_OPPORTUNITY_STARTED: Final = "airing_opportunity_started"
 EVENT_OPPORTUNITY_ENDED: Final = "airing_opportunity_ended"
 EVENT_OPENING_CLOSED: Final = "airing_opening_closed"
+EVENT_WINDOW_FORGOTTEN: Final = "airing_window_forgotten"
+EVENT_NIGHT_COOLING_OPENED: Final = "airing_night_cooling_opened"
+EVENT_NIGHT_COOLING_CLOSED: Final = "airing_night_cooling_closed"
+EVENT_WINDOWS_OPENED: Final = "airing_windows_opened"
+EVENT_SAFETY_CLOSED: Final = "airing_safety_closed"
 
 # Notifications
 TAG_PROPOSAL: Final = "airing_proposal"
 TAG_CLOSE: Final = "airing_close"
+TAG_FORGOTTEN: Final = "airing_forgotten"
+TAG_COOLING: Final = "airing_cooling"
+ACTION_PREFIX: Final = "AIRING_"
 ACTION_OK_PREFIX: Final = "AIRING_OK_"
 ACTION_OK_ALL: Final = "AIRING_OK_ALL"
+ACTION_OPEN_PREFIX: Final = "AIRING_OPEN_"
+ACTION_OPEN_ALL: Final = "AIRING_OPEN_ALL"
+ACTION_CLOSE_PREFIX: Final = "AIRING_CLOSE_"
+ACTION_CLOSE_ALL: Final = "AIRING_CLOSE_ALL"
 MAX_BUTTONS_PER_ROOM: Final = 3
+# Android shows at most 3 buttons on a notification.
+MAX_BUTTONS: Final = 3
 MOBILE_APP_ACTION_EVENT: Final = "mobile_app_notification_action"
 
 # Services
 SERVICE_GET_JOURNAL: Final = "get_journal"
 SERVICE_RESET_JOURNAL: Final = "reset_journal"
 SERVICE_EVALUATE: Final = "evaluate"
+SERVICE_OPEN_WINDOWS: Final = "open_windows"
+SERVICE_CLOSE_WINDOWS: Final = "close_windows"
 
 # Storage
 STORAGE_VERSION: Final = 1
@@ -117,3 +173,17 @@ JOURNAL_MAX_ENTRIES: Final = 200
 
 UPDATE_INTERVAL_SECONDS: Final = 30
 STARTUP_GRACE_SECONDS: Final = 120
+# A cover still open this long after a close command is left alone
+# (obstacle or failure): it is not commanded again before this delay.
+COVER_RETRY_SECONDS: Final = 600
+
+# Night cooling close reasons
+COOLING_REASON_RAIN: Final = "rain"
+COOLING_REASON_WIND: Final = "wind"
+COOLING_REASON_WARM_OUTSIDE: Final = "warm_outside"
+COOLING_REASON_COOL_ENOUGH: Final = "cool_enough"
+COOLING_REASON_DAY: Final = "day"
+COOLING_REASON_DISABLED: Final = "disabled"
+
+FORGOTTEN_RAIN: Final = "rain"
+FORGOTTEN_COLD: Final = "cold"

@@ -303,7 +303,10 @@ async def test_daily_clear(hass: HomeAssistant, freezer: FrozenDateTimeFactory) 
     await hass.async_block_till_done()
     cleared = [c.data for c in calls if c.data["clear"]]
     assert {c["tag"] for c in cleared} >= {TAG_PROPOSAL, TAG_CLOSE}
-    assert cleared[0]["recipients"] == ["person.resident_a", "person.resident_b"]
+    # The night ends the opportunity: removed for the people who received it,
+    # then the daily clear removes everything for everyone.
+    assert cleared[0]["recipients"] == ["person.resident_a"]
+    assert cleared[-1]["recipients"] == ["person.resident_a", "person.resident_b"]
 
 
 @pytest.mark.usefixtures("humid_day")
