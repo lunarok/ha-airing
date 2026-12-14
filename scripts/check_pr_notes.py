@@ -34,11 +34,16 @@ def has_content(text: str) -> bool:
 
 
 def extract(body: str) -> str:
-    """Return the English and French sections, for the release notes."""
+    """Return the English and French sections, for the release notes.
+
+    A section stops at a horizontal rule, so a footer appended after the
+    notes (for example by a tool) never reaches the release.
+    """
     parts = []
     for title in SECTIONS:
         text = section(body, title)
         if text is not None:
+            text = re.split(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$", text, flags=re.M)[0]
             cleaned = re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
             parts.append(f"## {title}\n\n{cleaned}\n")
     return "\n".join(parts)

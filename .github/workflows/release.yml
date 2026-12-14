@@ -47,12 +47,11 @@ jobs:
         run: |
           gh release view "$TAG" --json body --jq .body > notes.md
           python - <<'PY'
-          import datetime, os, pathlib
+          import datetime, os, pathlib, re
           tag = os.environ["TAG"]
           notes = pathlib.Path("notes.md").read_text(encoding="utf-8").strip()
-          notes = notes.replace("\n## ", "\n### ")
-          if notes.startswith("## "):
-              notes = "#" + notes
+          # Nest the release headings under the version heading.
+          notes = re.sub(r"^(#{2,5}) ", r"#\1 ", notes, flags=re.M)
           path = pathlib.Path("CHANGELOG.md")
           current = path.read_text(encoding="utf-8") if path.exists() else "# Changelog\n"
           if f"## {tag} " in current:
