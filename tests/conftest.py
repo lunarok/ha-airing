@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -29,6 +30,25 @@ from custom_components.airing.const import (
     NOTIFY_MODE_ACTION,
     SUBENTRY_ROOM,
 )
+
+
+@pytest.fixture(autouse=True)
+def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """Fail a test when Home Assistant reports a deprecated use by Airing.
+
+    Home Assistant logs these reports instead of raising a ``DeprecationWarning``.
+    """
+    yield
+    reports = [
+        record.getMessage()
+        for when in ("setup", "call")
+        for record in caplog.get_records(when)
+        if f"'{DOMAIN}'" in record.getMessage() or f" {DOMAIN}." in record.getMessage()
+        if "deprecated" in record.getMessage().lower()
+        or record.getMessage().startswith("Detected that custom integration")
+    ]
+    if reports:
+        pytest.fail("Deprecated use reported:\n" + "\n".join(reports))
 
 
 @pytest.fixture(autouse=True)

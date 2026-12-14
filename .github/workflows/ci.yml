@@ -29,7 +29,8 @@ jobs:
 
   tests:
     # Python 3.13 resolves an older Home Assistant (the last for 3.13),
-    # Python 3.14 the newest one: deprecated calls fail the tests there.
+    # Python 3.14 the newest one: deprecated calls fail the tests there
+    # (tests/test_deprecations.py and the log check in tests/conftest.py).
     name: Tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     strategy:

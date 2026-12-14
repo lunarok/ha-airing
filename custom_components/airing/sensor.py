@@ -12,12 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import (
-    CONCENTRATION_PARTS_PER_MILLION,
-    UnitOfPressure,
-    UnitOfTemperature,
-    UnitOfTime,
-)
+from homeassistant.const import UnitOfPressure, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -26,6 +21,15 @@ from .const import ADVICE_OPTIONS
 from .coordinator import AiringConfigEntry, AiringCoordinator, RoomConfig
 from .engine import OutdoorReadings, RoomReadings, RoomTracker
 from .entity import AiringEntity, AiringRoomEntity, remove_stale_entities
+
+try:
+    from homeassistant.const import UnitOfRatio
+
+    PARTS_PER_MILLION: str = UnitOfRatio.PARTS_PER_MILLION
+except ImportError:  # Home Assistant before UnitOfRatio (removed in 2027.8)
+    from homeassistant.const import CONCENTRATION_PARTS_PER_MILLION
+
+    PARTS_PER_MILLION = CONCENTRATION_PARTS_PER_MILLION
 
 PARALLEL_UPDATES = 0
 
@@ -90,7 +94,7 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
         translation_key="co2",
         needs_co2=True,
         device_class=SensorDeviceClass.CO2,
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        native_unit_of_measurement=PARTS_PER_MILLION,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda c, t: _rounded(t.readings.co2, 0),
