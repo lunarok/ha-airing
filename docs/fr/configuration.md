@@ -78,12 +78,12 @@ Sans capteur d'humidité, une pièce ne peut **qu'être rafraîchie** : pas d'oc
 
 Une pièce avec des **capteurs de CO2** (`sensor` de classe `carbon_dioxide`, en ppm) gagne une troisième raison d'aérer, **renouveler l'air** (`co2`). Avec plusieurs capteurs, la valeur **la plus haute** compte : la pièce est aussi confinée que son pire recoin. Une pièce sans capteur de CO2 se comporte exactement comme avant.
 
-- **Occasion** quand le CO2 atteint 1000 ppm (seuil « Renouveler l'air : CO2 à partir de »), **quelles que soient l'humidité et la température extérieures** : un air confiné vaut la peine d'être renouvelé même s'il fait humide ou chaud dehors. La pluie, la nuit, les délais, Ok et les personnes de la pièce s'appliquent comme pour les autres raisons. Par temps froid, la proposition dit « 5 à 10 min » et la durée maximale d'ouverture par temps froid (10 min) s'applique.
+- **Occasion** quand le CO2 atteint 1000 ppm (seuil « Renouveler l'air : CO2 à partir de »), **quelles que soient l'humidité et la température extérieures** : un air confiné vaut la peine d'être renouvelé même s'il fait humide ou chaud dehors. La pluie, la nuit (voir le mode automatique plus bas), les délais, Ok et les personnes de la pièce s'appliquent comme pour les autres raisons. Par temps froid, la proposition dit « 5 à 10 min » et la durée maximale d'ouverture par temps froid (10 min) s'applique.
 - **Conseil** `open_to_ventilate` (« Ouvrir pour renouveler l'air ») ; assécher l'emporte quand les deux s'appliquent.
 - **Tu peux refermer** quand le CO2 passe sous 800 ppm (`co2_low`), quand il ne baisse plus (moins de 30 ppm en 10 min, `co2_plateau`), quand la pièce se refroidit alors qu'il fait froid dehors (`room_cold`), ou après la durée maximale d'ouverture.
 - Une ouverture est aussi **utile** si elle a baissé le CO2 de 200 ppm. Le journal de ces pièces ajoute `co2_before`, `co2_after` et `co2_drop`, et le résumé affiche « CO2 1450 → 720 ppm » pour une aération pour air confiné.
 - Un capteur **CO2** (ppm, valeur la plus haute) est créé sur l'appareil de la pièce.
-- **Mode automatique** : « Renouveler l'air » peut être coché dans « Ouvrir automatiquement pour » (à la position d'ouverture). Il n'est pas coché d'office pour une pièce déjà en automatique. Une pièce n'ouvre jamais la nuit pour le CO2, et la sécurité pluie et vent referme toujours les fenêtres.
+- **Mode automatique** : « Renouveler l'air » peut être coché dans « Ouvrir automatiquement pour » (à la position d'ouverture). Il n'est pas coché d'office pour une pièce déjà en automatique. La nuit, la pièce ne renouvelle un air confiné qu'en mode automatique avec « Ouvrir aussi la nuit » coché, **sans aucune notification** (ni à l'ouverture ni à la fermeture) ; une pièce en mode Notification ne propose jamais la nuit. La sécurité pluie et vent referme toujours les fenêtres.
 
 ### Fenêtres motorisées d'une pièce
 
@@ -97,12 +97,12 @@ Quand une pièce a des fenêtres motorisées (`cover`), une seconde étape règl
 | Position pour assécher / pour rafraîchir | Facultatif, une position par raison (par exemple 100 % pour assécher, 30 % pour rafraîchir). Avec les deux raisons, la plus grande. | position d'ouverture |
 | Ouvrir automatiquement pour | Assécher, rafraîchir, renouveler l'air (pièces avec CO2). | assécher et rafraîchir |
 | Conditions qui empêchent d'ouvrir | Entités qui interdisent d'ouvrir : une alarme bloque sauf si `disarmed`, les autres entités bloquent quand elles sont `on`, ou dans les **états bloquants** indiqués. Indisponible ou absente : bloque. Tant que l'une bloque, ce que la pièce a ouvert est refermé. | aucune |
-| Ouvrir aussi la nuit pour rafraîchir | Sinon la nuit referme ce que la pièce a ouvert. | non |
+| Ouvrir aussi la nuit (rafraîchir, renouveler l'air) | Rafraîchir, et renouveler un air confiné (CO2, si « Renouveler l'air » est coché) la nuit, sans notification pour le CO2. Sinon la nuit referme ce que la pièce a ouvert. | non |
 | Prévenir des ouvertures automatiques | Une notification à l'ouverture (avec un bouton **Fermer**) et à la fermeture, avec la raison. | oui |
 
 **Mode automatique**, pas à pas :
 
-- **Ouverture** quand l'occasion de la pièce commence (après le délai de 15 min), pour une raison autorisée, sans condition bloquante, sans pluie (maison ou pièce), avec des rafales sous 30 km/h (avec un capteur de rafales), hors nuit (sauf « ouvrir aussi la nuit » pour rafraîchir), et seulement les fenêtres fermées. Rien ne bouge dans les 2 minutes qui suivent le démarrage de Home Assistant.
+- **Ouverture** quand l'occasion de la pièce commence (après le délai de 15 min), pour une raison autorisée, sans condition bloquante, sans pluie (maison ou pièce), avec des rafales sous 30 km/h (avec un capteur de rafales), hors nuit (sauf « ouvrir aussi la nuit », pour rafraîchir ou le CO2), et seulement les fenêtres fermées. Rien ne bouge dans les 2 minutes qui suivent le démarrage de Home Assistant.
 - **Elle ne referme que ce qu'elle a ouvert**, au premier de ces cas : « tu peux refermer » (air renouvelé, pièce rafraîchie…), durée maximale, nuit, condition bloquante, pluie ou vent fort (la sécurité), suivi de la pièce coupé, mode repassé à Notification ou Désactivé. Elle ne rouvre pas avant 30 min.
 - **Reprise en main** : une fenêtre déplacée de plus de 5 % par rapport à la position commandée, ou refermée à la main, n'est plus gérée jusqu'à sa prochaine ouverture. Une fenêtre qui n'y arrive pas en 10 min est abandonnée.
 - Ce qu'elle a ouvert survit à un redémarrage. Pas de « tu peux refermer » pour ce qu'elle referme elle-même, ni de proposition pour la pièce : une information à la place (« 🤖 Chambre : Fenêtre de toit ouverte(s) à 40 % pour assécher (…) » avec **Fermer**, puis « 🪟 Chambre : Fenêtre de toit refermée(s) (air asséché : …) »), une notification par pièce, remplacée.

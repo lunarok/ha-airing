@@ -7,7 +7,7 @@
  * exported, so they are tested on fixed data without a browser.
  */
 
-export const CARD_VERSION = "0.5.0";
+export const CARD_VERSION = "1.0.0";
 
 const STRINGS = {
   en: {

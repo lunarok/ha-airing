@@ -372,7 +372,7 @@
             "auto_reasons": "Open automatically to",
             "blockers": "Conditions that prevent opening",
             "blocker_states": "Blocking states (optional)",
-            "open_at_night": "Also open at night to cool",
+            "open_at_night": "Also open at night (cool, renew the air)",
             "notify_automatic": "Notify automatic openings"
           },
           "data_description": {
@@ -384,7 +384,7 @@
             "auto_reasons": "The reasons the room may open for by itself.",
             "blockers": "For example an alarm panel or an \"away\" input_boolean. While one blocks, nothing opens, and what the room opened is closed.",
             "blocker_states": "States that block, for all the conditions above. Empty: an alarm panel blocks unless disarmed, other entities block when on. An unavailable entity always blocks.",
-            "open_at_night": "Lets the room cool at night by itself. Otherwise the night closes what it opened (the night cooling can take over).",
+            "open_at_night": "Lets the room cool at night by itself, and renew stale air (CO2) when \"Renew the air\" is ticked above, without any notification for CO2. Otherwise the night closes what it opened (the night cooling can take over).",
             "notify_automatic": "A notification when it opens (with a Close button) and when it closes, with the reason."
           }
         }

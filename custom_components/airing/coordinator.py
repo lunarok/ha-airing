@@ -766,9 +766,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 self.thresholds,
                 night=self.night,
                 tracked=self.tracked.get(room_id, True),
-                night_reasons=[REASON_COOL]
-                if room.automatic and room.open_at_night
-                else None,
+                night_reasons=self._night_reasons(room),
                 max_open=self.max_open(room),
             )
             if (
@@ -1485,12 +1483,27 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return None
         return opening.closes_at(self.max_open(self.rooms[room_id]))
 
+    @staticmethod
+    def _night_reasons(room: RoomConfig) -> list[str] | None:
+        """Return the reasons a room in automatic mode may open for at night.
+
+        Cooling, and stale air when the room may renew it by itself: the
+        windows open without a proposal (nobody is woken up).
+        """
+        if not (room.automatic and room.open_at_night):
+            return None
+        reasons = [REASON_COOL]
+        if room.has_co2 and REASON_CO2 in room.auto_reasons:
+            reasons.append(REASON_CO2)
+        return reasons
+
     def _auto_reasons(self, room: RoomConfig) -> list[str]:
         """Return the reasons the room may open for right now."""
         tracker = self.trackers[room.room_id]
         reasons = [r for r in tracker.active_reasons if r in room.auto_reasons]
         if self.night:
-            return [r for r in reasons if r == REASON_COOL and room.open_at_night]
+            allowed = self._night_reasons(room) or []
+            return [r for r in reasons if r in allowed]
         return reasons
 
     async def _async_update_automatic(self, now: datetime) -> None:
@@ -1532,7 +1545,9 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return AUTO_CLOSE_DISABLED
         if self.active_blockers(room):
             return AUTO_CLOSE_BLOCKED
-        if self.night and not (room.open_at_night and REASON_COOL in opening.reasons):
+        if self.night and not set(opening.reasons) & set(
+            self._night_reasons(room) or []
+        ):
             return AUTO_CLOSE_NIGHT
         close_reason = self.trackers[room.room_id].close_reason
         if close_reason == CLOSE_REASON_TOO_LONG:
@@ -1583,7 +1598,12 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         if not windows:
             return
         opening = AutoOpening(
-            since=now, reasons=reasons, position=position, windows=windows
+            since=now,
+            reasons=reasons,
+            position=position,
+            windows=windows,
+            # Stale air renewed at night: no notification, nobody is woken up.
+            silent=self.night and REASON_COOL not in reasons,
         )
         self.auto[room_id] = opening
         self.journal.set_auto(room_id, opening.as_dict())
@@ -1598,7 +1618,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 "reasons": reasons,
             },
         )
-        if not room.notify_automatic or self.notifications_suspended:
+        if not room.notify_automatic or self.notifications_suspended or opening.silent:
             return
         await self.notifier.async_send(
             tag=f"{TAG_AUTO_PREFIX}{room_id}",
@@ -1691,7 +1711,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 "automatic": True,
             },
         )
-        if not room.notify_automatic:
+        if not room.notify_automatic or opening.silent:
             return
         tag = f"{TAG_AUTO_PREFIX}{room_id}"
         if why is None or not windows:

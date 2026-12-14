@@ -46,7 +46,7 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 | 0.2.1 ✓ | « Tu peux refermer » en toute saison, selon la raison de l'ouverture ; registre des appareils de Home Assistant 2026.8+ |
 | 0.3 ✓ | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce, rappel de durée maximale d'ouverture, « prévenir même absent » par pièce |
 | 0.4 ✓ | Carte Lovelace : tuiles par pièce avec mode des fenêtres, ouverture automatique et boutons, bandeau maison, journal du jour |
-| 0.5 ✓ | Capteurs de CO2 facultatifs par pièce : occasion « renouveler l'air », « tu peux refermer » quand le CO2 est redescendu, mode automatique, journal, carte |
+| 1.0 ✓ | Capteurs de CO2 facultatifs par pièce : occasion « renouveler l'air », « tu peux refermer » quand le CO2 est redescendu, mode automatique, journal, carte |
 | Plus tard | La prévision météo pour le meilleur moment |
 
 ## Licence

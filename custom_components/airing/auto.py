@@ -98,6 +98,9 @@ class AutoOpening:
     reasons: list[str]
     position: int
     windows: dict[str, AutoWindow] = field(default_factory=dict)
+    # Opened at night to renew the air: neither the opening nor the closing
+    # is notified.
+    silent: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Return the data to store."""
@@ -105,6 +108,7 @@ class AutoOpening:
             "since": self.since.isoformat(),
             "reasons": list(self.reasons),
             "position": self.position,
+            **({"silent": True} if self.silent else {}),
             "windows": {
                 entity_id: {
                     "position": window.position,
@@ -122,6 +126,7 @@ class AutoOpening:
             since=datetime.fromisoformat(data["since"]),
             reasons=list(data.get("reasons", [])),
             position=int(data.get("position", 100)),
+            silent=bool(data.get("silent", False)),
             windows={
                 entity_id: AutoWindow(
                     position=int(window["position"]),

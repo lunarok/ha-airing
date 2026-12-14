@@ -1,4 +1,4 @@
-"""Tests of 0.5: CO2 sensors and the "renew the air" reason."""
+"""Tests of 1.0: CO2 sensors and the "renew the air" reason."""
 
 from __future__ import annotations
 
@@ -45,6 +45,8 @@ from custom_components.airing.engine import (
 from custom_components.airing.journal import build_summary
 
 from .conftest import BASE_OPTIONS, room_data, set_home, set_outdoor, set_room
+from .test_automatic import ROOF, auto_room, listen
+from .test_windows import cover_mocks, make, set_cover, start
 
 TH = Thresholds()
 T0 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
@@ -398,3 +400,95 @@ async def test_automatic_reasons_offer_co2(hass: HomeAssistant) -> None:
         "co2",
     ]
     assert options({"co2": ["sensor.c"]}) == ["cool", "co2"]
+
+
+NIGHT = "2026-12-15 07:00:00+00:00"  # 23:00 in the test time zone, at night
+
+
+@pytest.mark.parametrize("open_at_night", [True, False])
+async def test_automatic_room_renews_air_at_night_silently(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, open_at_night: bool
+) -> None:
+    covers = cover_mocks(hass)
+    events = listen(hass)
+    freezer.move_to(NIGHT)
+    set_outdoor(hass, temperature=12)
+    set_room(hass, 0, temperature=20, humidity=40)
+    set_cover(hass, ROOF, 0)
+    set_home(hass, "resident_a")
+    hass.states.async_set("sensor.bedroom_co2", "1400")
+    entry = make(
+        [
+            auto_room(
+                co2=["sensor.bedroom_co2"],
+                auto_reasons=["dry", "cool", "co2"],
+                open_at_night=open_at_night,
+            )
+        ]
+    )
+    calls = await start(hass, entry)
+    await advance(hass, freezer, 16)
+    # Never a proposal at night, and nothing at all for the CO2 opening.
+    assert calls == []
+    if not open_at_night:
+        assert covers["open_cover"] == []
+        assert entry.runtime_data.auto == {}
+        return
+    assert [c.data["entity_id"] for c in covers["open_cover"]] == [ROOF]
+    assert events["opened"][0].data["reasons"] == ["co2"]
+    assert entry.runtime_data.auto["room0"].as_dict()["silent"] is True
+    set_cover(hass, ROOF, 100)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 6)
+    assert entry.runtime_data.auto, "still open at night"
+    hass.states.async_set("sensor.bedroom_co2", "650")
+    await hass.async_block_till_done()
+    assert [c.data["entity_id"] for c in covers["close_cover"]] == [ROOF]
+    assert events["closed"][0].data["reason"] == "close_advice"
+    assert calls == []
+
+
+async def test_default_auto_reasons_include_co2_at_night(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A room stored without auto reasons may renew the air by itself."""
+    covers = cover_mocks(hass)
+    freezer.move_to(NIGHT)
+    set_outdoor(hass, temperature=12)
+    set_room(hass, 0, temperature=20, humidity=40)
+    set_cover(hass, ROOF, 0)
+    set_home(hass, "resident_a")
+    hass.states.async_set("sensor.bedroom_co2", "1400")
+    entry = make([auto_room(co2=["sensor.bedroom_co2"], open_at_night=True)])
+    entry_data = dict(next(iter(entry.subentries.values())).data)
+    assert "auto_reasons" not in entry_data
+    calls = await start(hass, entry)
+    await advance(hass, freezer, 16)
+    # Default reasons include CO2 for a room set without auto reasons.
+    assert [c.data["entity_id"] for c in covers["open_cover"]] == [ROOF]
+    assert calls == []
+
+
+async def test_no_night_opening_when_co2_not_ticked(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    covers = cover_mocks(hass)
+    freezer.move_to(NIGHT)
+    set_outdoor(hass, temperature=12)
+    set_room(hass, 0, temperature=20, humidity=40)
+    set_cover(hass, ROOF, 0)
+    set_home(hass, "resident_a")
+    hass.states.async_set("sensor.bedroom_co2", "1400")
+    entry = make(
+        [
+            auto_room(
+                co2=["sensor.bedroom_co2"],
+                auto_reasons=["dry", "cool"],
+                open_at_night=True,
+            )
+        ]
+    )
+    calls = await start(hass, entry)
+    await advance(hass, freezer, 16)
+    assert covers["open_cover"] == []
+    assert calls == []
