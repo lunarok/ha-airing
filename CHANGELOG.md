@@ -1,5 +1,51 @@
 # Changelog
 
+## v0.2.1 (2026-12-14)
+
+### English
+
+#### New
+
+- **"You can close" in every season.** The advice now follows the reason the window was opened for, after the minimum opening time:
+  - opened to dry: excess below `close_excess_max` (1 g/m³) whatever the outdoor temperature, relative humidity back 5 points under the drying threshold, or absolute humidity that dropped less than `close_plateau` (0.2 g/m³) in 10 min;
+  - opened to cool: room below the cooling threshold minus `close_cool_margin` (2 °C, so 23 °C), outdoor no longer cooler (indoor − `cooling_close_delta`), or temperature that dropped less than 0.2 °C in 10 min;
+  - opened for both reasons: when both are done;
+  - opened without an opportunity: excess below 1 g/m³, or, when it is cold outside (below `close_outdoor_max`), a room that lost more than 2 °C or fell under `comfort_min` (18 °C);
+  - always in the rain.
+- The notification says why ("air dried: 7.1 g/m³ vs 6.8 outside", "room cooled to 22.8 °C", "warmer outside than inside"), and the Advice sensor has a `close_reason` attribute (also in the diagnostics).
+- New thresholds with defaults, no migration needed: `close_plateau`, `close_cool_margin`, `comfort_min`. `close_outdoor_max` now means "cold outside" for windows opened without an opportunity.
+
+#### Fixes
+
+- Room devices are looked up with `async_get_device_by_identifier` on Home Assistant 2026.8 and later: no more deprecation warning at startup (the old call stops working in 2027.8). Older versions keep working.
+- CI also runs the tests on Python 3.14 with the newest Home Assistant, where any deprecated call fails the tests.
+
+#### Breaking changes
+
+- None. A window opened to dry on a warm day now gets "You can close", which was the missing behavior.
+
+### Français
+
+#### Nouveautés
+
+- **« Tu peux refermer » en toute saison.** Le conseil suit la raison de l'ouverture, après le temps minimal d'ouverture :
+  - ouverte pour assécher : excès sous `close_excess_max` (1 g/m³) quelle que soit la température extérieure, humidité relative revenue 5 points sous le seuil d'assèchement, ou humidité absolue qui a baissé de moins de `close_plateau` (0,2 g/m³) en 10 min ;
+  - ouverte pour rafraîchir : pièce sous le seuil de rafraîchissement moins `close_cool_margin` (2 °C, donc 23 °C), dehors plus assez frais (dedans − `cooling_close_delta`), ou température qui a baissé de moins de 0,2 °C en 10 min ;
+  - ouverte pour les deux : quand les deux sont atteints ;
+  - ouverte sans occasion : excès sous 1 g/m³, ou, quand il fait froid dehors (sous `close_outdoor_max`), pièce qui a perdu plus de 2 °C ou qui passe sous `comfort_min` (18 °C) ;
+  - toujours sous la pluie.
+- La notification dit pourquoi (« air asséché : 7,1 g/m³ contre 6,8 dehors », « pièce rafraîchie à 22,8 °C », « dehors plus chaud que dedans »), et le capteur Conseil a un attribut `close_reason` (aussi dans les diagnostics).
+- Nouveaux seuils avec valeurs par défaut, sans migration : `close_plateau`, `close_cool_margin`, `comfort_min`. `close_outdoor_max` signifie désormais « il fait froid dehors » pour les fenêtres ouvertes sans occasion.
+
+#### Corrections
+
+- Les appareils des pièces sont retrouvés avec `async_get_device_by_identifier` à partir de Home Assistant 2026.8 : plus d'avertissement de dépréciation au démarrage (l'ancien appel cessera de fonctionner en 2027.8). Les versions plus anciennes restent prises en charge.
+- La CI lance aussi les tests en Python 3.14 avec le Home Assistant le plus récent, où tout appel déprécié fait échouer les tests.
+
+#### Changements cassants
+
+- Aucun. Une fenêtre ouverte pour assécher par temps chaud reçoit maintenant « Tu peux refermer », ce qui manquait.
+
 ## v0.2.0 (2026-12-14)
 
 ### English
