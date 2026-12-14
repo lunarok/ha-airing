@@ -61,6 +61,7 @@ On the integration page, **Add a room**:
 | Temperature sensors | One or more. **Averaged**; when one is unavailable, the others are used. |
 | Humidity sensors | Optional. Relative humidity, one or more, same rule. **Empty: a room with temperature only** (see below). |
 | Absolute humidity sensors | Optional, used instead of the computation (needs relative humidity too). |
+| CO2 sensors | Optional, in ppm. The highest value counts. Adds the "renew the air" reason (see below). |
 | Windows and doors | Contact sensors (`on` = open) or **motorized windows** (`cover`, open when open or position > 0). The room is open when any is open. |
 | Rain sensors of the room | Optional, for example the rain sensor of a roof window. Added to the rain of the house, for this room only (no opportunity, its motorized windows are closed). |
 | People | Who receives this room's notifications. Empty: the people of the settings. Example: the living room for the whole family, a bedroom for its occupant only. |
@@ -73,6 +74,17 @@ A room becomes **unknown** (no opportunity, no advice) when no temperature value
 
 Without a humidity sensor, a room can **only be cooled**: no drying opportunity, no absolute humidity, excess, dew point or comfort values (these entities are not created, and are removed when you take the humidity away from a room). Its advice is `open_to_cool`, `close` or `nothing`, and an opening is **useful** when it seized an opportunity or lowered the temperature by 0.5 °C (threshold "Useful opening: temperature drop of"). Typical use: a landing or a bathroom under the roof, with roof windows and a temperature sensor.
 
+### CO2 (optional)
+
+A room with **CO2 sensors** (`sensor` with the `carbon_dioxide` device class, in ppm) gets a third reason to air, **renew the air** (`co2`). With several sensors, the **highest** value counts: the room is as stale as its worst spot. A room without CO2 sensor behaves exactly as before.
+
+- **Opportunity** when CO2 reaches 1000 ppm (threshold "Renew the air: CO2 from"), **whatever the outdoor humidity or temperature**: stale air is worth renewing even when it is humid or warm outside. Rain, night, the delays, Ok and the people of the room apply as for the other reasons. In the cold, the proposal says "5 to 10 min" and the maximum opening time in the cold (10 min) applies.
+- **Advice** `open_to_ventilate` ("Open to renew the air"); drying wins when both apply.
+- **You can close** when CO2 falls below 800 ppm (`co2_low`), when it no longer drops (less than 30 ppm in 10 min, `co2_plateau`), when the room gets cold while it is cold outside (`room_cold`), or after the maximum opening time.
+- An opening is also **useful** when it lowered CO2 by 200 ppm. The journal of these rooms adds `co2_before`, `co2_after` and `co2_drop`, and the summary shows "CO2 1450 → 720 ppm" for an airing for stale air.
+- A **CO2** sensor (ppm, highest value) is created on the room device.
+- **Automatic mode**: "Renew the air" can be ticked in "Open automatically to" (at the open position). It is not ticked for you on a room that was already automatic. A room never opens at night for CO2, and the rain and wind safety still close the windows.
+
 ### Motorized windows of a room
 
 When a room has motorized windows (`cover`), a second step sets how it uses them:
@@ -83,7 +95,7 @@ When a room has motorized windows (`cover`), a second step sets how it uses them
 | Windows to drive | The windows opened and closed in automatic mode. | all |
 | Open position | Slider. Example: 40 %, enough to renew the air without letting a light rain in. | 100 % |
 | Position to dry / to cool | Optional, one position per reason (for example 100 % to dry, 30 % to cool). With both reasons, the larger one. | open position |
-| Open automatically to | Dry, cool. | both |
+| Open automatically to | Dry, cool, renew the air (rooms with CO2). | dry and cool |
 | Conditions that prevent opening | Entities that forbid opening: an alarm panel blocks unless `disarmed`, other entities block when `on`, or in the **blocking states** you give. Unavailable or missing: blocks. While one blocks, what the room opened is closed. | none |
 | Also open at night to cool | Otherwise the night closes what the room opened. | no |
 | Notify automatic openings | A notification when it opens (with a **Close** button) and when it closes, with the reason. | yes |
@@ -126,6 +138,9 @@ Settings → Devices & services → Airing → **Configure**: outdoor and presen
 | Missed opportunity from | 15 min |
 | Useful opening: drop of | 0.5 g/m³ |
 | Useful opening: temperature drop of (rooms without humidity) | 0.5 °C |
+| Renew the air: CO2 from (rooms with CO2) | 1000 ppm |
+| Close: CO2 below (lower than the threshold above) | 800 ppm |
+| Useful opening: CO2 drop of | 200 ppm |
 | Short airing below (5–10 min instead of 15–30 min) | 10 °C |
 | Delay after coming home | 10 min |
 | Clear notifications at | 04:00 |
@@ -161,13 +176,15 @@ Turn it on with the **Night cooling** switch (off by default).
 
 - **Dry**: indoor relative humidity ≥ 60 % **and** excess (indoor − outdoor absolute humidity) ≥ 2 g/m³.
 - **Cool**: indoor > 25 °C **and** outdoor ≤ indoor − 2 °C.
+- **Renew the air** (rooms with CO2 sensors): CO2 ≥ 1000 ppm, whatever the weather outside.
 - Conditions must hold 15 min, with everything closed, outside the night and the rain, for the opportunity to start. It ends 5 min after they are gone, immediately at night, in the rain or when the room is opened (then it is "seized").
 - The **proposal** groups all rooms with an opportunity and is sent to the people at home. Up to 3 rooms, one **Ok** button per room; from 4 rooms, a single **Ok** for all. **Ok** silences that room until its opportunity ends.
 - Nobody at home: nothing is sent; the proposal goes out 10 min after someone comes home.
 - **You can close** follows the reason the window was opened for, in every season, after 5 min open:
   - **opened to dry**: excess below 1 g/m³ (whatever the outdoor temperature), relative humidity back 5 points under the drying threshold (55 %), or absolute humidity that dropped less than 0.2 g/m³ in 10 min;
   - **opened to cool**: room below 23 °C (cooling threshold − 2 °C), outdoor no longer cooler (≥ indoor − 0.5 °C, the night cooling setting), or temperature that dropped less than 0.2 °C in 10 min;
-  - opened for **both**: when both are done;
+  - **opened to renew the air**: CO2 below 800 ppm, CO2 that dropped less than 30 ppm in 10 min, or, when it is below 18 °C outside, a room that lost more than 2 °C since the opening or fell under 18 °C;
+  - opened for **several reasons**: when all are done;
   - **opened without an opportunity**: excess below 1 g/m³, or, when it is below 18 °C outside, a room that lost more than 2 °C since the opening or fell under 18 °C;
   - **always** when it rains, and when the window has been open longer than the room's maximum opening time (30 min, 10 min in the cold), in every mode.
 

@@ -12,7 +12,7 @@ Renvoie le journal (réponse uniquement).
 | `start`, `end` | Pour `custom` (`end` vaut maintenant si absent) |
 | `rooms` | Noms des pièces (par défaut : toutes) |
 
-Réponse : `openings` (début, fin, durée, température et humidité absolue avant et après, humidité absolue extérieure, occasion, raisons, baisse, utile), `missed`, `active_opportunities`, et `summary` avec `text` (traduit, prêt à envoyer), `useful_count`, `other_count`, `other_minutes`, `missed_count` (y compris l'occasion en cours).
+Réponse : `openings` (début, fin, durée, température et humidité absolue avant et après, humidité absolue extérieure, occasion, raisons, baisse, utile ; pour une pièce avec CO2, `co2_before`, `co2_after`, `co2_drop` en ppm), `missed`, `active_opportunities`, et `summary` avec `text` (traduit, prêt à envoyer), `useful_count`, `other_count`, `other_minutes`, `missed_count` (y compris l'occasion en cours).
 
 Exemple de bilan du soir :
 

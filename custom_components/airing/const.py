@@ -75,6 +75,9 @@ CONF_MISSED_MIN_DURATION: Final = "missed_min_duration"
 CONF_USEFUL_DROP: Final = "useful_drop"
 CONF_USEFUL_TEMPERATURE_DROP: Final = "useful_temperature_drop"
 CONF_SHORT_AIRING_OUTDOOR: Final = "short_airing_outdoor"
+CONF_CO2_HIGH: Final = "co2_high"
+CONF_CO2_CLOSE: Final = "co2_close"
+CONF_USEFUL_CO2_DROP: Final = "useful_co2_drop"
 CONF_RETURN_DELAY: Final = "return_delay"
 CONF_CLEAR_TIME: Final = "clear_time"
 
@@ -113,6 +116,9 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_USEFUL_DROP: 0.5,
     CONF_USEFUL_TEMPERATURE_DROP: 0.5,
     CONF_SHORT_AIRING_OUTDOOR: 10.0,
+    CONF_CO2_HIGH: 1000.0,
+    CONF_CO2_CLOSE: 800.0,
+    CONF_USEFUL_CO2_DROP: 200.0,
     CONF_RETURN_DELAY: 10,
     CONF_CLEAR_TIME: "04:00:00",
     CONF_DAY_START: "08:00:00",
@@ -145,14 +151,18 @@ CONF_TEMPERATURE: Final = "temperature"
 CONF_HUMIDITY: Final = "humidity"
 CONF_ABSOLUTE_HUMIDITY: Final = "absolute_humidity"
 CONF_OPENINGS: Final = "openings"
+# Room CO2 sensors (optional, 0.5): the highest value counts.
+CONF_CO2: Final = "co2"
 # Room CONF_PERSONS: authorized people of the room (empty: the global ones)
 
 # Reasons and advice
 REASON_COOL: Final = "cool"
 REASON_DRY: Final = "dry"
+REASON_CO2: Final = "co2"
 
 ADVICE_OPEN_TO_COOL: Final = "open_to_cool"
 ADVICE_OPEN_TO_DRY: Final = "open_to_dry"
+ADVICE_OPEN_TO_VENTILATE: Final = "open_to_ventilate"
 ADVICE_CLOSE: Final = "close"
 ADVICE_NOTHING: Final = "nothing"
 # Why the room can be closed (attribute close_reason of the advice sensor)
@@ -165,6 +175,8 @@ CLOSE_REASON_OUTDOOR_WARMER: Final = "outdoor_warmer"
 CLOSE_REASON_COOL_PLATEAU: Final = "cool_plateau"
 CLOSE_REASON_ROOM_COLD: Final = "room_cold"
 CLOSE_REASON_TOO_LONG: Final = "too_long"
+CLOSE_REASON_CO2_LOW: Final = "co2_low"
+CLOSE_REASON_CO2_PLATEAU: Final = "co2_plateau"
 CLOSE_REASONS: Final = [
     CLOSE_REASON_RAIN,
     CLOSE_REASON_DRIED,
@@ -175,11 +187,14 @@ CLOSE_REASONS: Final = [
     CLOSE_REASON_COOL_PLATEAU,
     CLOSE_REASON_ROOM_COLD,
     CLOSE_REASON_TOO_LONG,
+    CLOSE_REASON_CO2_LOW,
+    CLOSE_REASON_CO2_PLATEAU,
 ]
 
 ADVICE_OPTIONS: Final = [
     ADVICE_OPEN_TO_COOL,
     ADVICE_OPEN_TO_DRY,
+    ADVICE_OPEN_TO_VENTILATE,
     ADVICE_CLOSE,
     ADVICE_NOTHING,
 ]

@@ -12,7 +12,7 @@ Returns the journal (response only).
 | `start`, `end` | For `custom` (`end` defaults to now) |
 | `rooms` | Room names (default: all) |
 
-Response: `openings` (start, end, duration, temperature and absolute humidity before and after, outdoor absolute humidity, opportunity, reasons, drop, useful), `missed`, `active_opportunities`, and `summary` with `text` (translated, ready to send), `useful_count`, `other_count`, `other_minutes`, `missed_count` (including the opportunity in progress).
+Response: `openings` (start, end, duration, temperature and absolute humidity before and after, outdoor absolute humidity, opportunity, reasons, drop, useful; for a room with CO2, `co2_before`, `co2_after`, `co2_drop` in ppm), `missed`, `active_opportunities`, and `summary` with `text` (translated, ready to send), `useful_count`, `other_count`, `other_minutes`, `missed_count` (including the opportunity in progress).
 
 Evening summary example:
 

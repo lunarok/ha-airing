@@ -16,6 +16,7 @@ from typing import Any
 from .const import (
     AUTO_POSITION_TOLERANCE,
     COVER_RETRY_SECONDS,
+    REASON_CO2,
     REASON_COOL,
     REASON_DRY,
 )
@@ -31,12 +32,17 @@ def opening_position(
     dry_position: int | None,
     cool_position: int | None,
 ) -> int:
-    """Return the position for these reasons: the largest one when both."""
+    """Return the position for these reasons: the largest one when several.
+
+    Stale air (CO2) is renewed at the open position.
+    """
     positions = []
     if REASON_DRY in reasons:
         positions.append(dry_position or open_position)
     if REASON_COOL in reasons:
         positions.append(cool_position or open_position)
+    if REASON_CO2 in reasons:
+        positions.append(open_position)
     return max(positions) if positions else open_position
 
 

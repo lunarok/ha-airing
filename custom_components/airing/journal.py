@@ -153,7 +153,16 @@ def build_summary(
             before = entry.get("absolute_humidity_before")
             after = entry.get("absolute_humidity_after")
             key = "useful_item"
-            if before is None or after is None:
+            if (
+                "co2" in entry.get("reasons", [])
+                and entry.get("co2_before") is not None
+                and entry.get("co2_after") is not None
+            ):
+                # Aired for stale air: the CO2 tells the effect.
+                before = entry["co2_before"]
+                after = entry["co2_after"]
+                key = "useful_item_co2"
+            elif before is None or after is None:
                 # A room without humidity: the temperature tells the effect.
                 before = entry.get("temperature_before")
                 after = entry.get("temperature_after")
@@ -170,8 +179,12 @@ def build_summary(
                     room=entry["room"],
                     time=texts.clock(start),
                     minutes=entry.get("duration_min", 0),
-                    before=texts.number(lang, before),
-                    after=texts.number(lang, after),
+                    before=texts.number(
+                        lang, before, 0 if key == "useful_item_co2" else 1
+                    ),
+                    after=texts.number(
+                        lang, after, 0 if key == "useful_item_co2" else 1
+                    ),
                 )
             )
     elif openings:

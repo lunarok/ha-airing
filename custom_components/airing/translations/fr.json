@@ -201,7 +201,10 @@
           "short_airing_outdoor": "Aération courte sous",
           "return_delay": "Délai après un retour",
           "clear_time": "Effacer les notifications à",
-          "useful_temperature_drop": "Ouverture utile : baisse de température de"
+          "useful_temperature_drop": "Ouverture utile : baisse de température de",
+          "co2_high": "Renouveler l'air : CO2 à partir de",
+          "co2_close": "Refermer : CO2 sous",
+          "useful_co2_drop": "Ouverture utile : baisse du CO2 de"
         },
         "data_description": {
           "cool_indoor_min": "Une occasion de rafraîchir demande une pièce plus chaude.",
@@ -221,7 +224,10 @@
           "short_airing_outdoor": "Sous cette température extérieure, conseiller 5 à 10 min au lieu de 15 à 30 min.",
           "return_delay": "Proposer à nouveau ce délai après le retour de quelqu'un.",
           "clear_time": "La proposition de la veille est effacée partout à cette heure.",
-          "useful_temperature_drop": "Pour une pièce sans humidité : une ouverture est utile si elle a saisi une occasion ou baissé la température d'autant."
+          "useful_temperature_drop": "Pour une pièce sans humidité : une ouverture est utile si elle a saisi une occasion ou baissé la température d'autant.",
+          "co2_high": "Pour une pièce avec capteurs de CO2 : une occasion de renouveler l'air à partir de cette valeur, quelles que soient l'humidité et la température extérieures. La pluie et la nuit la bloquent toujours, et l'aération courte s'applique par temps froid. Exemple : 1000 ppm.",
+          "co2_close": "Ouverte pour renouveler l'air : proposer de refermer quand le CO2 passe sous cette valeur (inférieure au seuil ci-dessus). C'est aussi proposé quand le CO2 ne baisse plus ou quand la pièce se refroidit.",
+          "useful_co2_drop": "Pour une pièce avec capteurs de CO2 : une ouverture est aussi utile quand elle a fait baisser le CO2 d'autant."
         }
       },
       "forgotten": {
@@ -280,7 +286,8 @@
       "invalid_day_range": "Le début et la fin de journée doivent différer.",
       "day_night_overlap": "Une valeur ne peut pas vouloir dire à la fois nuit et journée.",
       "gust_close_too_low": "Doit être au moins égal au seuil d'ouverture.",
-      "stop_above_start": "Doit être sous la température d'ouverture."
+      "stop_above_start": "Doit être sous la température d'ouverture.",
+      "co2_close_above_high": "Le CO2 pour refermer doit être inférieur au CO2 qui déclenche une occasion."
     }
   },
   "config_subentries": {
@@ -299,6 +306,7 @@
             "temperature": "Capteurs de température",
             "humidity": "Capteurs d'humidité (facultatif)",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
+            "co2": "Capteurs de CO2 (facultatif)",
             "openings": "Ouvrants",
             "persons": "Personnes",
             "room_rain": "Capteurs de pluie de la pièce (facultatif)",
@@ -312,6 +320,7 @@
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
             "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours. Vide : la pièce ne peut qu'être rafraîchie (pas d'assèchement, pas de valeurs d'humidité).",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
+            "co2": "Dioxyde de carbone en ppm. Avec plusieurs capteurs, la valeur la plus haute compte. Ajoute une raison d'aérer : renouveler l'air quand le CO2 est élevé. Vide : pas de CO2.",
             "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Avec des fenêtres motorisées, une seconde étape règle leur usage par la pièce.",
             "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages.",
             "room_rain": "Par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement.",
@@ -328,6 +337,7 @@
             "temperature": "Capteurs de température",
             "humidity": "Capteurs d'humidité (facultatif)",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
+            "co2": "Capteurs de CO2 (facultatif)",
             "openings": "Ouvrants",
             "persons": "Personnes",
             "room_rain": "Capteurs de pluie de la pièce (facultatif)",
@@ -341,6 +351,7 @@
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
             "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours. Vide : la pièce ne peut qu'être rafraîchie (pas d'assèchement, pas de valeurs d'humidité).",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
+            "co2": "Dioxyde de carbone en ppm. Avec plusieurs capteurs, la valeur la plus haute compte. Ajoute une raison d'aérer : renouveler l'air quand le CO2 est élevé. Vide : pas de CO2.",
             "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Avec des fenêtres motorisées, une seconde étape règle leur usage par la pièce.",
             "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages.",
             "room_rain": "Par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement.",
@@ -421,7 +432,8 @@
     "auto_reasons": {
       "options": {
         "dry": "Assécher",
-        "cool": "Rafraîchir"
+        "cool": "Rafraîchir",
+        "co2": "Renouveler l'air (CO2)"
       }
     }
   },
@@ -541,6 +553,7 @@
         "state": {
           "open_to_cool": "Ouvrir pour rafraîchir",
           "open_to_dry": "Ouvrir pour assécher",
+          "open_to_ventilate": "Ouvrir pour renouveler l'air",
           "close": "Tu peux refermer",
           "nothing": "Rien à faire"
         },
@@ -556,7 +569,9 @@
               "outdoor_warmer": "Dehors plus chaud que dedans",
               "cool_plateau": "La température ne baisse plus",
               "room_cold": "La pièce se refroidit",
-              "too_long": "Ouverte depuis trop longtemps"
+              "too_long": "Ouverte depuis trop longtemps",
+              "co2_low": "Air renouvelé (CO2 bas)",
+              "co2_plateau": "Le CO2 ne baisse plus"
             }
           }
         }
@@ -569,6 +584,9 @@
       },
       "dew_point": {
         "name": "Point de rosée"
+      },
+      "co2": {
+        "name": "CO2"
       },
       "openings_today": {
         "name": "Ouvertures aujourd'hui"

@@ -6,8 +6,8 @@
 
 | Entity | Type | Notes |
 |---|---|---|
-| Airing opportunity | `binary_sensor` | Attributes: `reasons` (`dry`, `cool`), `reason_text` ("dry (8.9 g/m³ vs 5.1 outside)"), `since`, `acknowledged` (Ok pressed). |
-| Advice | `sensor` (enum) | `open_to_dry`, `open_to_cool`, `close`, `nothing`; `unknown` when the sensors are unavailable. Attribute `close_reason` with `close`: `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`, `too_long`. |
+| Airing opportunity | `binary_sensor` | Attributes: `reasons` (`dry`, `cool`, `co2`), `reason_text` ("dry (8.9 g/m³ vs 5.1 outside)"), `since`, `acknowledged` (Ok pressed). |
+| Advice | `sensor` (enum) | `open_to_dry`, `open_to_ventilate` (CO2), `open_to_cool`, `close`, `nothing`; `unknown` when the sensors are unavailable. Attribute `close_reason` with `close`: `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`, `too_long`, `co2_low`, `co2_plateau`. |
 | Open | `binary_sensor` (window) | One of the room's openings is open. Attribute `since`. |
 | Window mode | `select` | Rooms with motorized windows: `notify`, `automatic`, `off`. Changes the room's setting at once. |
 | Automatic opening | `binary_sensor` (window) | Rooms with motorized windows: on while the room keeps windows it opened by itself. Attributes `windows`, `position`, `since`, `reasons`, `closes_at`, `last_close_reason`. |
@@ -15,6 +15,7 @@
 | Absolute humidity | `sensor`, g/m³ | Computed (Magnus formula) or from your sensors. |
 | Humidity excess | `sensor`, g/m³ | Indoor − outdoor absolute humidity. |
 | Dew point | `sensor`, °C | Condensation risk on a colder wall. |
+| CO2 | `sensor`, ppm | Rooms with CO2 sensors: the highest value of the room's sensors. |
 | Openings today, Useful openings today, Time open today, Missed opportunities today | `sensor` | Since midnight or the last `airing.reset_journal`. Kept in the long-term statistics (`total_increasing`): useful openings per week… |
 | Last humidity drop | `sensor`, g/m³ | Effect of the last airing (before − after). |
 | Tracked | `switch` | Off: no opportunity, proposal or journal for the room. |

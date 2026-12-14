@@ -20,7 +20,7 @@ That is enough: Airing has a single entry, and the card finds its rooms by itsel
 
 - Name, window icon (open or closed) and how long it has been open.
 - The advice in color: "Open to dry", "Open to cool", "You can close", "Nothing to do", with the reason and its values (for example "dry (8.9 g/m³ vs 5.1 outside)", or "air dried: 7.1 g/m³ vs 6.8 outside" when you can close).
-- Temperature, relative humidity, absolute humidity inside and outside, humidity excess. A room **without a humidity sensor** only shows its temperature.
+- Temperature, relative humidity, absolute humidity inside and outside, humidity excess. A room **without a humidity sensor** only shows its temperature. A room with CO2 sensors also shows its CO2 (ppm), and its advice can be "Open to renew the air".
 - For a room with motorized windows: the **window mode** selector (Notify, Automatic, Off), the same setting as the room's "Window mode" entity.
 - During an **automatic opening**: the position, the reason and the **planned closing time** (maximum duration), for example "Opened automatically at 40 % to dry, closes at 15:30".
 - Buttons, as on the notifications: **Ok** (silences the proposal for this room), **Open** (opens its motorized windows, refused in the rain or strong wind), **Close** (closes its motorized windows; for an automatic opening, the room lets them go).

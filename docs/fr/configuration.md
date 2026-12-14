@@ -61,6 +61,7 @@ Sur la page de l'intégration, **Ajouter une pièce** :
 | Capteurs de température | Un ou plusieurs. **Moyennés** ; si l'un est indisponible, les autres sont utilisés. |
 | Capteurs d'humidité | Facultatif. Humidité relative, un ou plusieurs, même règle. **Vide : une pièce à température seule** (voir plus bas). |
 | Capteurs d'humidité absolue | Facultatif, utilisés à la place du calcul (demande aussi l'humidité relative). |
+| Capteurs de CO2 | Facultatif, en ppm. La valeur la plus haute compte. Ajoute la raison « renouveler l'air » (voir plus bas). |
 | Ouvrants | Capteurs d'ouverture (`on` = ouvert) ou **fenêtres motorisées** (`cover`, ouvertes si ouvertes ou position > 0). La pièce est ouverte quand l'un d'eux l'est. |
 | Capteurs de pluie de la pièce | Facultatif, par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement (pas d'occasion, ses fenêtres motorisées sont refermées). |
 | Personnes | Qui reçoit les notifications de la pièce. Vide : les personnes des réglages. Exemple : le salon pour toute la famille, une chambre pour son seul occupant. |
@@ -73,6 +74,17 @@ Une pièce passe en **inconnu** (ni occasion, ni conseil) quand aucune valeur de
 
 Sans capteur d'humidité, une pièce ne peut **qu'être rafraîchie** : pas d'occasion d'assécher, ni humidité absolue, excès, point de rosée ou valeurs de confort (ces entités ne sont pas créées, et sont retirées quand on enlève l'humidité d'une pièce). Son conseil vaut `open_to_cool`, `close` ou `nothing`, et une ouverture est **utile** si elle a saisi une occasion ou baissé la température de 0,5 °C (seuil « Ouverture utile : baisse de température de »). Usage typique : un palier ou une salle de bain sous les toits, avec des fenêtres de toit et une sonde de température.
 
+### CO2 (facultatif)
+
+Une pièce avec des **capteurs de CO2** (`sensor` de classe `carbon_dioxide`, en ppm) gagne une troisième raison d'aérer, **renouveler l'air** (`co2`). Avec plusieurs capteurs, la valeur **la plus haute** compte : la pièce est aussi confinée que son pire recoin. Une pièce sans capteur de CO2 se comporte exactement comme avant.
+
+- **Occasion** quand le CO2 atteint 1000 ppm (seuil « Renouveler l'air : CO2 à partir de »), **quelles que soient l'humidité et la température extérieures** : un air confiné vaut la peine d'être renouvelé même s'il fait humide ou chaud dehors. La pluie, la nuit, les délais, Ok et les personnes de la pièce s'appliquent comme pour les autres raisons. Par temps froid, la proposition dit « 5 à 10 min » et la durée maximale d'ouverture par temps froid (10 min) s'applique.
+- **Conseil** `open_to_ventilate` (« Ouvrir pour renouveler l'air ») ; assécher l'emporte quand les deux s'appliquent.
+- **Tu peux refermer** quand le CO2 passe sous 800 ppm (`co2_low`), quand il ne baisse plus (moins de 30 ppm en 10 min, `co2_plateau`), quand la pièce se refroidit alors qu'il fait froid dehors (`room_cold`), ou après la durée maximale d'ouverture.
+- Une ouverture est aussi **utile** si elle a baissé le CO2 de 200 ppm. Le journal de ces pièces ajoute `co2_before`, `co2_after` et `co2_drop`, et le résumé affiche « CO2 1450 → 720 ppm » pour une aération pour air confiné.
+- Un capteur **CO2** (ppm, valeur la plus haute) est créé sur l'appareil de la pièce.
+- **Mode automatique** : « Renouveler l'air » peut être coché dans « Ouvrir automatiquement pour » (à la position d'ouverture). Il n'est pas coché d'office pour une pièce déjà en automatique. Une pièce n'ouvre jamais la nuit pour le CO2, et la sécurité pluie et vent referme toujours les fenêtres.
+
 ### Fenêtres motorisées d'une pièce
 
 Quand une pièce a des fenêtres motorisées (`cover`), une seconde étape règle leur usage :
@@ -83,7 +95,7 @@ Quand une pièce a des fenêtres motorisées (`cover`), une seconde étape règl
 | Fenêtres à piloter | Les fenêtres ouvertes et refermées en mode automatique. | toutes |
 | Position d'ouverture | Curseur. Exemple : 40 %, assez pour renouveler l'air sans laisser entrer la pluie fine. | 100 % |
 | Position pour assécher / pour rafraîchir | Facultatif, une position par raison (par exemple 100 % pour assécher, 30 % pour rafraîchir). Avec les deux raisons, la plus grande. | position d'ouverture |
-| Ouvrir automatiquement pour | Assécher, rafraîchir. | les deux |
+| Ouvrir automatiquement pour | Assécher, rafraîchir, renouveler l'air (pièces avec CO2). | assécher et rafraîchir |
 | Conditions qui empêchent d'ouvrir | Entités qui interdisent d'ouvrir : une alarme bloque sauf si `disarmed`, les autres entités bloquent quand elles sont `on`, ou dans les **états bloquants** indiqués. Indisponible ou absente : bloque. Tant que l'une bloque, ce que la pièce a ouvert est refermé. | aucune |
 | Ouvrir aussi la nuit pour rafraîchir | Sinon la nuit referme ce que la pièce a ouvert. | non |
 | Prévenir des ouvertures automatiques | Une notification à l'ouverture (avec un bouton **Fermer**) et à la fermeture, avec la raison. | oui |
@@ -126,6 +138,9 @@ Paramètres → Appareils et services → Airing → **Configurer** : extérieur
 | Occasion manquée à partir de | 15 min |
 | Ouverture utile : baisse de | 0,5 g/m³ |
 | Ouverture utile : baisse de température de (pièces sans humidité) | 0,5 °C |
+| Renouveler l'air : CO2 à partir de (pièces avec CO2) | 1000 ppm |
+| Refermer : CO2 sous (inférieur au seuil ci-dessus) | 800 ppm |
+| Ouverture utile : baisse du CO2 de | 200 ppm |
 | Aération courte sous (5–10 min au lieu de 15–30 min) | 10 °C |
 | Délai après un retour | 10 min |
 | Effacer les notifications à | 04:00 |
@@ -161,13 +176,15 @@ S'active avec l'interrupteur **Rafraîchissement de nuit** (éteint par défaut)
 
 - **Assécher** : humidité relative intérieure ≥ 60 % **et** excès (humidité absolue intérieure − extérieure) ≥ 2 g/m³.
 - **Rafraîchir** : intérieur > 25 °C **et** extérieur ≤ intérieur − 2 °C.
+- **Renouveler l'air** (pièces avec capteurs de CO2) : CO2 ≥ 1000 ppm, quel que soit le temps dehors.
 - Les conditions doivent tenir 15 min, tout fermé, hors nuit et hors pluie, pour que l'occasion commence. Elle se termine 5 min après leur disparition, tout de suite la nuit, sous la pluie ou quand on ouvre la pièce (elle est alors « saisie »).
 - La **proposition** regroupe toutes les pièces qui ont une occasion et part vers les personnes présentes. Jusqu'à 3 pièces, un bouton **Ok** par pièce ; à partir de 4, un seul **Ok** pour toutes. **Ok** fait taire la pièce jusqu'à la fin de son occasion.
 - Personne à la maison : rien n'est envoyé ; la proposition part 10 min après le retour de quelqu'un.
 - **Tu peux refermer** suit la raison de l'ouverture, en toute saison, après 5 min d'ouverture :
   - **ouverte pour assécher** : excès sous 1 g/m³ (quelle que soit la température extérieure), humidité relative revenue 5 points sous le seuil d'assèchement (55 %), ou humidité absolue qui a baissé de moins de 0,2 g/m³ en 10 min ;
   - **ouverte pour rafraîchir** : pièce sous 23 °C (seuil de rafraîchissement − 2 °C), dehors plus assez frais (≥ dedans − 0,5 °C, le réglage du rafraîchissement de nuit), ou température qui a baissé de moins de 0,2 °C en 10 min ;
-  - ouverte pour **les deux** : quand les deux sont atteints ;
+  - **ouverte pour renouveler l'air** : CO2 sous 800 ppm, CO2 qui a baissé de moins de 30 ppm en 10 min, ou, quand il fait moins de 18 °C dehors, pièce qui a perdu plus de 2 °C depuis l'ouverture ou qui passe sous 18 °C ;
+  - ouverte pour **plusieurs raisons** : quand toutes sont atteintes ;
   - **ouverte sans occasion** : excès sous 1 g/m³, ou, quand il fait moins de 18 °C dehors, pièce qui a perdu plus de 2 °C depuis l'ouverture ou qui passe sous 18 °C ;
   - **toujours** quand il pleut, et quand la fenêtre est ouverte depuis plus que la durée maximale de la pièce (30 min, 10 min par temps froid), quel que soit le mode.
 

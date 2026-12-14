@@ -102,3 +102,27 @@ test("loading and not loaded", () => {
   assert.match(renderCard(null, {}, EN), /Loading/);
   assert.match(renderCard({ loaded: false }, {}, FR), /Airing n&#39;est pas chargé/);
 });
+
+test("room with CO2 shows its value and the advice to renew the air", () => {
+  const room = {
+    ...DATA.rooms[1],
+    id: "kids",
+    name: "Kids room",
+    has_co2: true,
+    co2: 1350,
+    advice: "open_to_ventilate",
+    opportunity: true,
+    reasons: ["co2"],
+    reason_text: "renouveler l'air (CO2 1350 ppm)",
+  };
+  const data = { ...DATA, rooms: [room] };
+  const fr = tile(renderCard(data, {}, FR), "kids");
+  // French groups thousands with a narrow no-break space.
+  assert.match(fr, /CO2<\/span><span>1\s350 ppm/);
+  assert.match(fr, /class="advice co2">Ouvrir pour renouveler l&#39;air/);
+  assert.match(fr, /renouveler l&#39;air \(CO2 1350 ppm\)/);
+  const en = tile(renderCard(data, {}, EN), "kids");
+  assert.match(en, /Open to renew the air/);
+  // Rooms without CO2 show no CO2 value.
+  assert.doesNotMatch(tile(renderCard(DATA, {}, EN), "landing"), /ppm/);
+});
