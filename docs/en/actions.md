@@ -37,6 +37,16 @@ Starts a new journal day: the "today" counters go back to zero. Past entries are
 
 Evaluates every room now.
 
+## `airing.open_windows`, `airing.close_windows`
+
+Open or close the motorized windows of rooms (`rooms`: room names, default all rooms with motorized windows). Opening uses each room's open position and is refused in the rain or strong wind.
+
+```yaml
+- action: airing.open_windows
+  data:
+    rooms: [Bedroom]
+```
+
 ## Events
 
 | Event | Data |
@@ -44,7 +54,20 @@ Evaluates every room now.
 | `airing_opportunity_started` | `room_id`, `room`, `reasons`, `reason_text` |
 | `airing_opportunity_ended` | `room_id`, `room`, `reasons`, `seized`, `missed`, `duration_min` |
 | `airing_opening_closed` | the journal entry: `room`, `start`, `end`, `duration_min`, values before and after, `drop`, `useful`… |
+| `airing_windows_opened` | `room_id`, `room`, `windows`, `position` (Open button or action) |
+| `airing_window_forgotten` | `windows`, `new` (empty for a reminder), `reasons`, `rain`, `cold` |
+| `airing_night_cooling_opened` | `windows`, `position`, `floor_temperature`, `outdoor_temperature` |
+| `airing_night_cooling_closed` | `windows`, `reason` (`rain`, `wind`, `warm_outside`, `cool_enough`, `day`, `disabled`) |
+| `airing_safety_closed` | `windows`, `reason` (`rain`, `wind`) |
 
 ## Notification buttons
 
-The **Ok** buttons send `mobile_app_notification_action` with `action: AIRING_OK_<room id>` (one per room, up to 3 rooms) or `AIRING_OK_ALL` (4 rooms or more). If you notify through your own script, add `{{ actions }}` to the companion app's `data.actions` to get them.
+The buttons send `mobile_app_notification_action` with:
+
+| Action | Effect |
+|---|---|
+| `AIRING_OK_<room id>`, `AIRING_OK_ALL` | Silence the room (or all rooms) until the opportunity ends |
+| `AIRING_OPEN_<room id>`, `AIRING_OPEN_ALL` | Open the motorized windows (and silence the room) |
+| `AIRING_CLOSE_<room id>`, `AIRING_CLOSE_ALL` | Close the motorized windows |
+
+One Ok per room up to 3 rooms, a single Ok from 4 rooms. Open buttons are added for rooms with motorized windows; at most 3 buttons are shown, the Open buttons being grouped first. If you notify through your own script, add `{{ actions }}` to the companion app's `data.actions` to get them. Each person receives a notification with their own rooms: your script is called once per group of people, with `recipients`.

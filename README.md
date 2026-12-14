@@ -6,9 +6,12 @@
 
 **Airing** tells you, room by room, **when to air, why, and when to close again**. It keeps a **journal** of airings (useful ones, useless ones, missed opportunities) and sends a short summary you can read every evening.
 
-- Computes absolute humidity, humidity excess and dew point itself (no extra integration needed).
+- Computes absolute humidity, humidity excess, dew point and **every comfort value** of the Thermal Comfort integration (heat index, humidex, frost point and frost risk, perceptions…), indoors and outdoors: no extra integration needed.
 - An **opportunity** opens when a room needs **drying** (humid inside, drier outside) or **cooling** (hot inside, cooler outside), never at night or in the rain.
-- Notifies **only the people at home**, with an **Ok** button that silences the reminder for the whole airing window.
+- Notifies **only the people at home**, with an **Ok** button that silences the reminder for the whole airing window. Each room can have **its own people** (the living room for the whole family, a bedroom for its occupant).
+- **Motorized windows**: **Open** and **Close** buttons on the notifications; their people are notified even away from home.
+- **Night cooling**: opens the roof windows in the evening and at night when it is warm inside and cooler outside, and closes what it opened. **Rain and wind safety** closes every open motorized window.
+- **Forgotten windows**: alert when a window stays open in the rain or the cold.
 - Says when you **can close** again.
 - Several sensors per room: averaged, and the others take over when one fails.
 - Persistent journal, `airing.get_journal` action with a ready-to-read summary.
@@ -35,8 +38,8 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 
 | Version | Content |
 |---|---|
-| 0.1 | Rooms, calculations, opportunities (dry and cool), advice, proposal and "you can close" notifications, Ok buttons, people at home only, several sensors per room, persistent journal, `get_journal`, diagnostics, repairs |
-| 0.2 | Motorized windows ("Open" button), authorized people per room, all comfort values (heat index, comfort level…), forgotten windows, night cooling |
+| 0.1 ✓ | Rooms, calculations, opportunities (dry and cool), advice, proposal and "you can close" notifications, Ok buttons, people at home only, several sensors per room, persistent journal, `get_journal`, diagnostics, repairs |
+| 0.2 ✓ | Motorized windows ("Open" button), authorized people per room, all comfort values (heat index, comfort level…), forgotten windows, night cooling |
 | 0.3 | Lovelace card |
 | 0.4 | Summer cooling |
 

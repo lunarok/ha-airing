@@ -28,3 +28,17 @@ reset_journal:
         boolean:
 
 evaluate:
+
+open_windows:
+  fields:
+    rooms:
+      selector:
+        text:
+          multiple: true
+
+close_windows:
+  fields:
+    rooms:
+      selector:
+        text:
+          multiple: true

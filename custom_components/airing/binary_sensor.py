@@ -24,7 +24,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up the binary sensors."""
     coordinator = entry.runtime_data
-    async_add_entities([RainSensor(coordinator), SomeoneHomeSensor(coordinator)])
+    async_add_entities(
+        [
+            RainSensor(coordinator),
+            SomeoneHomeSensor(coordinator),
+            ForgottenWindowsSensor(coordinator),
+            NightCoolingSensor(coordinator),
+        ]
+    )
     for room in coordinator.rooms.values():
         async_add_entities(
             [
@@ -117,3 +124,47 @@ class SomeoneHomeSensor(AiringEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return who is at home."""
         return {"persons": list(self.coordinator.present)}
+
+
+class ForgottenWindowsSensor(AiringEntity, BinarySensorEntity):
+    """On when a window is forgotten open in the rain or the cold."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: AiringCoordinator) -> None:
+        """Initialize."""
+        super().__init__(coordinator, "forgotten_windows")
+
+    @property
+    def is_on(self) -> bool:
+        """Return True when a window is forgotten."""
+        return bool(self.coordinator.forgotten.forgotten)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the windows and why."""
+        forgotten = self.coordinator.forgotten
+        return {
+            "windows": sorted(forgotten.forgotten),
+            "reasons": forgotten.reasons,
+        }
+
+
+class NightCoolingSensor(AiringEntity, BinarySensorEntity):
+    """On while the night cooling has opened the windows."""
+
+    _attr_device_class = BinarySensorDeviceClass.WINDOW
+
+    def __init__(self, coordinator: AiringCoordinator) -> None:
+        """Initialize."""
+        super().__init__(coordinator, "night_cooling_active")
+
+    @property
+    def is_on(self) -> bool:
+        """Return True during the night cooling."""
+        return self.coordinator.cooling.active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the windows it opened."""
+        return {"windows": list(self.coordinator.cooling.opened)}

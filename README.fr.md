@@ -6,9 +6,12 @@
 
 **Aération** dit, pièce par pièce, **quand aérer, pourquoi, et quand refermer**. Elle tient un **journal** des aérations (utiles, inutiles, occasions manquées) et fournit un bilan à lire chaque soir.
 
-- Calcule elle-même l'humidité absolue, l'excès d'humidité et le point de rosée (plus besoin d'une autre intégration).
+- Calcule elle-même l'humidité absolue, l'excès d'humidité, le point de rosée et **toutes les valeurs de confort** de l'intégration Thermal Comfort (indice de chaleur, humidex, point de givre et risque de gel, ressentis…), dedans et dehors : plus besoin d'une autre intégration.
 - Une **occasion** s'ouvre quand une pièce doit être **asséchée** (humide dedans, plus sec dehors) ou **rafraîchie** (chaud dedans, plus frais dehors), jamais la nuit ni sous la pluie.
-- Ne prévient **que les personnes présentes**, avec un bouton **Ok** qui fait taire le rappel pour toute la fenêtre d'aération.
+- Ne prévient **que les personnes présentes**, avec un bouton **Ok** qui fait taire le rappel pour toute la fenêtre d'aération. Chaque pièce peut avoir **ses propres personnes** (le salon pour toute la famille, une chambre pour son occupant).
+- **Fenêtres motorisées** : boutons **Ouvrir** et **Fermer** dans les notifications ; leurs personnes sont prévenues même hors de la maison.
+- **Rafraîchissement de nuit** : ouvre les fenêtres de toit le soir et la nuit quand il fait chaud dedans et plus frais dehors, et referme ce qu'elle a ouvert. La **sécurité pluie et vent** referme toute fenêtre motorisée ouverte.
+- **Fenêtres oubliées** : alerte quand une fenêtre reste ouverte sous la pluie ou dans le froid.
 - Dit quand on **peut refermer**.
 - Plusieurs capteurs par pièce : moyennés, et les autres prennent le relais si l'un tombe en panne.
 - Journal persistant, action `airing.get_journal` avec un bilan prêt à lire.
@@ -35,8 +38,8 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 
 | Version | Contenu |
 |---|---|
-| 0.1 | Pièces, calculs, occasions (assécher et rafraîchir), conseils, notifications de proposition et « tu peux refermer », boutons Ok, personnes présentes uniquement, plusieurs capteurs par pièce, journal persistant, `get_journal`, diagnostics, réparations |
-| 0.2 | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
+| 0.1 ✓ | Pièces, calculs, occasions (assécher et rafraîchir), conseils, notifications de proposition et « tu peux refermer », boutons Ok, personnes présentes uniquement, plusieurs capteurs par pièce, journal persistant, `get_journal`, diagnostics, réparations |
+| 0.2 ✓ | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
 | 0.3 | Carte Lovelace |
 | 0.4 | Rafraîchissement d'été |
 

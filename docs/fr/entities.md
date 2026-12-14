@@ -16,6 +16,26 @@
 | Dernière baisse d'humidité | `sensor`, g/m³ | Effet de la dernière aération (avant − après). |
 | Suivi | `switch` | Éteint : ni occasion, ni proposition, ni journal pour la pièce. |
 
+### Valeurs de confort
+
+Les valeurs de l'intégration Thermal Comfort, pour chaque pièce et pour l'extérieur (sur l'appareil maison). Les plus utiles sont **activées** ; les autres existent **désactivées**, à activer depuis les réglages de l'entité.
+
+| Entité | Unité ou états | Activée |
+|---|---|---|
+| Ressenti du point de rosée | `dry` … `severely_high` (traduits) | oui |
+| Point de givre | °C | oui |
+| Risque de gel | `no_risk`, `unlikely`, `probable`, `high` (traduits) | oui |
+| Indice de chaleur | °C | oui |
+| Humidex, Ressenti humidex | indice, `comfortable` … `heat_stroke` | oui |
+| Ressenti de contrainte relative | états, attribut `relative_strain_index` (26–35 °C) | non |
+| Ressenti Scharlau d'été / d'hiver | états, attribut avec l'indice | non |
+| Indice Summer Simmer, Ressenti Summer Simmer | °C, états | non |
+| Température humide | °C | non |
+| Indice et ressenti d'inconfort de Thom | °C, états | non |
+| Rapport de mélange | g/kg | non |
+| Enthalpie de l'air humide | kJ/kg | non |
+| Déficit de pression de vapeur | kPa | non |
+
 ## Maison
 
 | Entité | Type |
@@ -23,4 +43,9 @@
 | Pluie | `binary_sensor` |
 | Quelqu'un à la maison | `binary_sensor` (attribut `persons`) |
 | Humidité absolue extérieure | `sensor`, g/m³ |
+| Point de rosée et valeurs de confort extérieurs | `sensor` (voir plus haut) |
+| Fenêtres oubliées | `binary_sensor` (problème) ; attributs `windows`, `reasons` (`rain`, `cold`) |
+| Rafraîchissement de nuit | `switch` (éteint par défaut) |
+| Rafraîchissement de nuit en cours | `binary_sensor` ; attribut `windows` (celles qu'il a ouvertes) |
+| Température intérieure du rafraîchissement | `sensor`, °C (moyenne de ses capteurs) |
 | Suspendre les notifications | `switch` (vacances) |

@@ -10,15 +10,17 @@
           "outdoor_absolute_humidity": "Outdoor absolute humidity (optional)",
           "rain": "Rain sensors",
           "persons": "People",
-          "presence_zone": "Home zone"
+          "presence_zone": "Home zone",
+          "wind_gust": "Wind gust sensors"
         },
         "data_description": {
           "outdoor_temperature": "One or more sensors. With several, the average of the available ones is used.",
           "outdoor_humidity": "Relative humidity, one or more sensors (average and fallback).",
           "outdoor_absolute_humidity": "Use existing absolute humidity sensors (g/m³) instead of computing it.",
           "rain": "It rains when any of them is on. No opportunity while it rains.",
-          "persons": "People who receive the notifications when they are at home. Empty: everyone in the zone.",
-          "presence_zone": "Someone is at home when a person is in this zone."
+          "persons": "People who receive the notifications. A room can have its own people. Empty: everyone.",
+          "presence_zone": "Someone is at home when a person is in this zone.",
+          "wind_gust": "Optional. The strongest one counts (km/h, m/s, mph or knots). Motorized windows are not opened above the gust limits and are closed in strong wind."
         }
       },
       "night": {
@@ -35,22 +37,28 @@
         "title": "Night time range",
         "data": {
           "night_start": "Start",
-          "night_end": "End"
+          "night_end": "End",
+          "day_start": "Day starts",
+          "day_end": "Day ends"
         },
         "data_description": {
           "night_start": "Night starts at this time.",
-          "night_end": "Night ends at this time (the next day if earlier than the start)."
+          "night_end": "Night ends at this time (the next day if earlier than the start).",
+          "day_start": "Night cooling runs outside the day: in the evening, at night and in the morning.",
+          "day_end": "End of the day for the night cooling."
         }
       },
       "night_entity": {
         "title": "Night from an entity",
         "data": {
           "night_entity": "Entity",
-          "night_values": "Night values"
+          "night_values": "Night values",
+          "day_values": "Day values"
         },
         "data_description": {
           "night_entity": "An input_select, select, sensor or input_text.",
-          "night_values": "States of the entity that mean night, exactly as shown in Developer tools."
+          "night_values": "States of the entity that mean night, exactly as shown in Developer tools.",
+          "day_values": "Optional. States that mean daytime: no night cooling then. Empty: daytime is when it is not night."
         }
       },
       "notifications": {
@@ -77,7 +85,9 @@
       "night_values_required": "Give at least one value that means night.",
       "action_required": "Give the action to call.",
       "unknown_action": "This action does not exist.",
-      "invalid_data": "Action data must be a mapping."
+      "invalid_data": "Action data must be a mapping.",
+      "invalid_day_range": "Day start and end must differ.",
+      "day_night_overlap": "A value cannot mean both night and day."
     },
     "abort": {
       "single_instance_allowed": "Airing is already configured."
@@ -91,7 +101,9 @@
           "sensors": "Outdoor and presence",
           "night": "Night",
           "notifications": "Notifications",
-          "thresholds": "Thresholds and delays"
+          "thresholds": "Thresholds and delays",
+          "forgotten": "Forgotten windows",
+          "cooling": "Night cooling"
         }
       },
       "sensors": {
@@ -102,15 +114,17 @@
           "outdoor_absolute_humidity": "Outdoor absolute humidity (optional)",
           "rain": "Rain sensors",
           "persons": "People",
-          "presence_zone": "Home zone"
+          "presence_zone": "Home zone",
+          "wind_gust": "Wind gust sensors"
         },
         "data_description": {
           "outdoor_temperature": "One or more sensors. With several, the average of the available ones is used.",
           "outdoor_humidity": "Relative humidity, one or more sensors (average and fallback).",
           "outdoor_absolute_humidity": "Use existing absolute humidity sensors (g/m³) instead of computing it.",
           "rain": "It rains when any of them is on. No opportunity while it rains.",
-          "persons": "People who receive the notifications when they are at home. Empty: everyone in the zone.",
-          "presence_zone": "Someone is at home when a person is in this zone."
+          "persons": "People who receive the notifications. A room can have its own people. Empty: everyone.",
+          "presence_zone": "Someone is at home when a person is in this zone.",
+          "wind_gust": "Optional. The strongest one counts (km/h, m/s, mph or knots). Motorized windows are not opened above the gust limits and are closed in strong wind."
         }
       },
       "night": {
@@ -127,22 +141,28 @@
         "title": "Night time range",
         "data": {
           "night_start": "Start",
-          "night_end": "End"
+          "night_end": "End",
+          "day_start": "Day starts",
+          "day_end": "Day ends"
         },
         "data_description": {
           "night_start": "Night starts at this time.",
-          "night_end": "Night ends at this time (the next day if earlier than the start)."
+          "night_end": "Night ends at this time (the next day if earlier than the start).",
+          "day_start": "Night cooling runs outside the day: in the evening, at night and in the morning.",
+          "day_end": "End of the day for the night cooling."
         }
       },
       "night_entity": {
         "title": "Night from an entity",
         "data": {
           "night_entity": "Entity",
-          "night_values": "Night values"
+          "night_values": "Night values",
+          "day_values": "Day values"
         },
         "data_description": {
           "night_entity": "An input_select, select, sensor or input_text.",
-          "night_values": "States of the entity that mean night, exactly as shown in Developer tools."
+          "night_values": "States of the entity that mean night, exactly as shown in Developer tools.",
+          "day_values": "Optional. States that mean daytime: no night cooling then. Empty: daytime is when it is not night."
         }
       },
       "notifications": {
@@ -195,6 +215,50 @@
           "return_delay": "Propose again this long after someone comes home.",
           "clear_time": "Yesterday's proposal is removed everywhere at this time."
         }
+      },
+      "forgotten": {
+        "title": "Forgotten windows",
+        "description": "The contact sensors of the rooms are watched, plus the windows below. Motorized windows are closed by the rain and wind safety instead.",
+        "data": {
+          "extra_windows": "Other windows",
+          "forgotten_rain_delay": "Rain: opened in the rain after",
+          "forgotten_cold_after": "Cold: open for",
+          "forgotten_cold_outdoor": "Cold: outdoor below",
+          "forgotten_reminder": "Reminder every"
+        },
+        "data_description": {
+          "extra_windows": "Contact sensors of windows outside the rooms (kitchen, bathroom…).",
+          "forgotten_rain_delay": "A window opened while it rains is reported after this delay. One already open when the rain starts is reported at once.",
+          "forgotten_cold_after": "A window open this long in the cold is reported.",
+          "forgotten_cold_outdoor": "It is cold below this outdoor temperature.",
+          "forgotten_reminder": "Remind while windows stay forgotten."
+        }
+      },
+      "cooling": {
+        "title": "Night cooling",
+        "description": "In the evening, at night and in the morning, opens the motorized windows when it is warm inside and cooler outside, then closes what it opened. Turn it on with the Night cooling switch.",
+        "data": {
+          "cooling_covers": "Windows to open",
+          "cooling_temperature": "Indoor temperature sensors",
+          "cooling_position": "Opening position",
+          "cooling_start_min": "Open: indoor above",
+          "cooling_delta": "Open: outdoor cooler by at least",
+          "cooling_stop_min": "Close: indoor below",
+          "cooling_close_delta": "Close: outdoor no longer cooler by",
+          "gust_open_max": "Open: gusts below",
+          "gust_close": "Safety: close above"
+        },
+        "data_description": {
+          "cooling_covers": "Motorized windows (covers), for example roof windows upstairs.",
+          "cooling_temperature": "Their average is compared with outdoor (for example the sensors upstairs).",
+          "cooling_position": "Position the windows are opened to.",
+          "cooling_start_min": "The windows open when the average indoor temperature is above this value…",
+          "cooling_delta": "…and outdoor is cooler by at least this much.",
+          "cooling_stop_min": "Close when the average indoor temperature drops below this value.",
+          "cooling_close_delta": "Close when outdoor is no longer cooler than indoor by this much.",
+          "gust_open_max": "Do not open with stronger gusts (needs a gust sensor).",
+          "gust_close": "Every open motorized window is closed above these gusts, and in the rain, even one opened by hand."
+        }
       }
     },
     "error": {
@@ -204,7 +268,11 @@
       "night_values_required": "Give at least one value that means night.",
       "action_required": "Give the action to call.",
       "unknown_action": "This action does not exist.",
-      "invalid_data": "Action data must be a mapping."
+      "invalid_data": "Action data must be a mapping.",
+      "invalid_day_range": "Day start and end must differ.",
+      "day_night_overlap": "A value cannot mean both night and day.",
+      "gust_close_too_low": "Must be at least the opening limit.",
+      "stop_above_start": "Must be below the opening temperature."
     }
   },
   "config_subentries": {
@@ -223,7 +291,9 @@
             "temperature": "Temperature sensors",
             "humidity": "Humidity sensors",
             "absolute_humidity": "Absolute humidity sensors (optional)",
-            "openings": "Windows and doors"
+            "openings": "Windows and doors",
+            "open_position": "Open position",
+            "persons": "People"
           },
           "data_description": {
             "name": "Shown in notifications and the journal.",
@@ -231,7 +301,9 @@
             "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
             "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
             "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
-            "openings": "Contact sensors (on = open) or covers. The room is open when any of them is."
+            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. Motorized windows get Open and Close buttons on the notifications.",
+            "open_position": "Position of the motorized windows when Open is pressed on a notification.",
+            "persons": "Who receives this room's notifications. Empty: the people of the settings. With motorized windows they are notified even away from home, to open or close remotely."
           }
         },
         "reconfigure": {
@@ -242,7 +314,9 @@
             "temperature": "Temperature sensors",
             "humidity": "Humidity sensors",
             "absolute_humidity": "Absolute humidity sensors (optional)",
-            "openings": "Windows and doors"
+            "openings": "Windows and doors",
+            "open_position": "Open position",
+            "persons": "People"
           },
           "data_description": {
             "name": "Shown in notifications and the journal.",
@@ -250,7 +324,9 @@
             "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
             "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
             "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
-            "openings": "Contact sensors (on = open) or covers. The room is open when any of them is."
+            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. Motorized windows get Open and Close buttons on the notifications.",
+            "open_position": "Position of the motorized windows when Open is pressed on a notification.",
+            "persons": "Who receives this room's notifications. Empty: the people of the settings. With motorized windows they are notified even away from home, to open or close remotely."
           }
         }
       },
@@ -329,6 +405,29 @@
             "name": "People"
           }
         }
+      },
+      "forgotten_windows": {
+        "name": "Forgotten windows",
+        "state_attributes": {
+          "windows": {
+            "name": "Windows"
+          },
+          "reasons": {
+            "name": "Reasons",
+            "state": {
+              "rain": "Rain",
+              "cold": "Cold"
+            }
+          }
+        }
+      },
+      "night_cooling_active": {
+        "name": "Night cooling running",
+        "state_attributes": {
+          "windows": {
+            "name": "Windows"
+          }
+        }
       }
     },
     "sensor": {
@@ -367,6 +466,274 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Outdoor absolute humidity"
+      },
+      "cooling_temperature": {
+        "name": "Night cooling indoor temperature"
+      },
+      "dew_point_perception": {
+        "name": "Dew point perception",
+        "state": {
+          "dry": "Dry",
+          "very_comfortable": "Very comfortable",
+          "comfortable": "Comfortable",
+          "ok_but_humid": "OK but humid",
+          "somewhat_uncomfortable": "Somewhat uncomfortable",
+          "quite_uncomfortable": "Quite uncomfortable",
+          "extremely_uncomfortable": "Extremely uncomfortable",
+          "severely_high": "Severely high"
+        }
+      },
+      "outdoor_dew_point_perception": {
+        "name": "Outdoor dew point perception",
+        "state": {
+          "dry": "Dry",
+          "very_comfortable": "Very comfortable",
+          "comfortable": "Comfortable",
+          "ok_but_humid": "OK but humid",
+          "somewhat_uncomfortable": "Somewhat uncomfortable",
+          "quite_uncomfortable": "Quite uncomfortable",
+          "extremely_uncomfortable": "Extremely uncomfortable",
+          "severely_high": "Severely high"
+        }
+      },
+      "frost_point": {
+        "name": "Frost point"
+      },
+      "outdoor_frost_point": {
+        "name": "Outdoor frost point"
+      },
+      "frost_risk": {
+        "name": "Frost risk",
+        "state": {
+          "no_risk": "No risk",
+          "unlikely": "Unlikely",
+          "probable": "Probable",
+          "high": "High"
+        }
+      },
+      "outdoor_frost_risk": {
+        "name": "Outdoor frost risk",
+        "state": {
+          "no_risk": "No risk",
+          "unlikely": "Unlikely",
+          "probable": "Probable",
+          "high": "High"
+        }
+      },
+      "heat_index": {
+        "name": "Heat index"
+      },
+      "outdoor_heat_index": {
+        "name": "Outdoor heat index"
+      },
+      "humidex": {
+        "name": "Humidex"
+      },
+      "outdoor_humidex": {
+        "name": "Outdoor humidex"
+      },
+      "humidex_perception": {
+        "name": "Humidex perception",
+        "state": {
+          "comfortable": "Comfortable",
+          "noticeable_discomfort": "Noticeable discomfort",
+          "evident_discomfort": "Evident discomfort",
+          "great_discomfort": "Great discomfort",
+          "dangerous_discomfort": "Dangerous discomfort",
+          "heat_stroke": "Heat stroke"
+        }
+      },
+      "outdoor_humidex_perception": {
+        "name": "Outdoor humidex perception",
+        "state": {
+          "comfortable": "Comfortable",
+          "noticeable_discomfort": "Noticeable discomfort",
+          "evident_discomfort": "Evident discomfort",
+          "great_discomfort": "Great discomfort",
+          "dangerous_discomfort": "Dangerous discomfort",
+          "heat_stroke": "Heat stroke"
+        }
+      },
+      "relative_strain_perception": {
+        "name": "Relative strain perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slight_discomfort": "Slight discomfort",
+          "discomfort": "Discomfort",
+          "significant_discomfort": "Significant discomfort",
+          "extreme_discomfort": "Extreme discomfort"
+        },
+        "state_attributes": {
+          "relative_strain_index": {
+            "name": "Relative strain index"
+          }
+        }
+      },
+      "outdoor_relative_strain_perception": {
+        "name": "Outdoor relative strain perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slight_discomfort": "Slight discomfort",
+          "discomfort": "Discomfort",
+          "significant_discomfort": "Significant discomfort",
+          "extreme_discomfort": "Extreme discomfort"
+        },
+        "state_attributes": {
+          "relative_strain_index": {
+            "name": "Relative strain index"
+          }
+        }
+      },
+      "summer_scharlau_perception": {
+        "name": "Summer Scharlau perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slightly_uncomfortable": "Slightly uncomfortable",
+          "moderately_uncomfortable": "Moderately uncomfortable",
+          "highly_uncomfortable": "Highly uncomfortable"
+        },
+        "state_attributes": {
+          "summer_scharlau_index": {
+            "name": "Summer Scharlau index"
+          }
+        }
+      },
+      "outdoor_summer_scharlau_perception": {
+        "name": "Outdoor summer Scharlau perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slightly_uncomfortable": "Slightly uncomfortable",
+          "moderately_uncomfortable": "Moderately uncomfortable",
+          "highly_uncomfortable": "Highly uncomfortable"
+        },
+        "state_attributes": {
+          "summer_scharlau_index": {
+            "name": "Summer Scharlau index"
+          }
+        }
+      },
+      "winter_scharlau_perception": {
+        "name": "Winter Scharlau perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slightly_uncomfortable": "Slightly uncomfortable",
+          "moderately_uncomfortable": "Moderately uncomfortable",
+          "highly_uncomfortable": "Highly uncomfortable"
+        },
+        "state_attributes": {
+          "winter_scharlau_index": {
+            "name": "Winter Scharlau index"
+          }
+        }
+      },
+      "outdoor_winter_scharlau_perception": {
+        "name": "Outdoor winter Scharlau perception",
+        "state": {
+          "outside_calculable_range": "Outside calculable range",
+          "comfortable": "Comfortable",
+          "slightly_uncomfortable": "Slightly uncomfortable",
+          "moderately_uncomfortable": "Moderately uncomfortable",
+          "highly_uncomfortable": "Highly uncomfortable"
+        },
+        "state_attributes": {
+          "winter_scharlau_index": {
+            "name": "Winter Scharlau index"
+          }
+        }
+      },
+      "summer_simmer_index": {
+        "name": "Summer simmer index"
+      },
+      "outdoor_summer_simmer_index": {
+        "name": "Outdoor summer simmer index"
+      },
+      "summer_simmer_perception": {
+        "name": "Summer simmer perception",
+        "state": {
+          "cool": "Cool",
+          "slightly_cool": "Slightly cool",
+          "comfortable": "Comfortable",
+          "slightly_warm": "Slightly warm",
+          "increasing_discomfort": "Increasing discomfort",
+          "extremely_warm": "Extremely warm",
+          "danger_of_heatstroke": "Danger of heatstroke",
+          "extreme_danger_of_heatstroke": "Extreme danger of heatstroke",
+          "circulatory_collapse_imminent": "Circulatory collapse imminent"
+        }
+      },
+      "outdoor_summer_simmer_perception": {
+        "name": "Outdoor summer simmer perception",
+        "state": {
+          "cool": "Cool",
+          "slightly_cool": "Slightly cool",
+          "comfortable": "Comfortable",
+          "slightly_warm": "Slightly warm",
+          "increasing_discomfort": "Increasing discomfort",
+          "extremely_warm": "Extremely warm",
+          "danger_of_heatstroke": "Danger of heatstroke",
+          "extreme_danger_of_heatstroke": "Extreme danger of heatstroke",
+          "circulatory_collapse_imminent": "Circulatory collapse imminent"
+        }
+      },
+      "wet_bulb_temperature": {
+        "name": "Wet-bulb temperature"
+      },
+      "outdoor_wet_bulb_temperature": {
+        "name": "Outdoor wet-bulb temperature"
+      },
+      "thoms_discomfort_index": {
+        "name": "Thom's discomfort index"
+      },
+      "outdoor_thoms_discomfort_index": {
+        "name": "Outdoor Thom's discomfort index"
+      },
+      "thoms_discomfort_perception": {
+        "name": "Thom's discomfort perception",
+        "state": {
+          "no_discomfort": "No discomfort",
+          "less_than_half": "Less than half uncomfortable",
+          "more_than_half": "More than half uncomfortable",
+          "most": "Most uncomfortable",
+          "everyone": "Everyone uncomfortable",
+          "dangerous": "Dangerous"
+        }
+      },
+      "outdoor_thoms_discomfort_perception": {
+        "name": "Outdoor Thom's discomfort perception",
+        "state": {
+          "no_discomfort": "No discomfort",
+          "less_than_half": "Less than half uncomfortable",
+          "more_than_half": "More than half uncomfortable",
+          "most": "Most uncomfortable",
+          "everyone": "Everyone uncomfortable",
+          "dangerous": "Dangerous"
+        }
+      },
+      "humidity_ratio": {
+        "name": "Humidity ratio"
+      },
+      "outdoor_humidity_ratio": {
+        "name": "Outdoor humidity ratio"
+      },
+      "moist_air_enthalpy": {
+        "name": "Moist air enthalpy"
+      },
+      "outdoor_moist_air_enthalpy": {
+        "name": "Outdoor moist air enthalpy"
+      },
+      "vapor_pressure_deficit": {
+        "name": "Vapor pressure deficit"
+      },
+      "outdoor_vapor_pressure_deficit": {
+        "name": "Outdoor vapor pressure deficit"
+      },
+      "outdoor_dew_point": {
+        "name": "Outdoor dew point"
       }
     },
     "switch": {
@@ -375,6 +742,9 @@
       },
       "suspend_notifications": {
         "name": "Suspend notifications"
+      },
+      "night_cooling": {
+        "name": "Night cooling"
       }
     }
   },
@@ -414,6 +784,26 @@
     "evaluate": {
       "name": "Evaluate",
       "description": "Evaluates every room now."
+    },
+    "open_windows": {
+      "name": "Open windows",
+      "description": "Opens the motorized windows of rooms (never in the rain or strong wind).",
+      "fields": {
+        "rooms": {
+          "name": "Rooms",
+          "description": "Room names. All rooms with motorized windows if empty."
+        }
+      }
+    },
+    "close_windows": {
+      "name": "Close windows",
+      "description": "Closes the motorized windows of rooms.",
+      "fields": {
+        "rooms": {
+          "name": "Rooms",
+          "description": "Room names. All rooms with motorized windows if empty."
+        }
+      }
     }
   },
   "exceptions": {
@@ -428,6 +818,12 @@
     },
     "unknown_room": {
       "message": "Unknown room: {room}."
+    },
+    "unsafe_to_open": {
+      "message": "The windows are not opened: {reason}."
+    },
+    "no_motorized_window": {
+      "message": "{room} has no motorized window."
     }
   },
   "issues": {

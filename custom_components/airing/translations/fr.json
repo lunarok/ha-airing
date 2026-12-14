@@ -10,15 +10,17 @@
           "outdoor_absolute_humidity": "Humidité absolue extérieure (facultatif)",
           "rain": "Capteurs de pluie",
           "persons": "Personnes",
-          "presence_zone": "Zone de la maison"
+          "presence_zone": "Zone de la maison",
+          "wind_gust": "Capteurs de rafales"
         },
         "data_description": {
           "outdoor_temperature": "Un ou plusieurs capteurs. Avec plusieurs, la moyenne de ceux disponibles est utilisée.",
           "outdoor_humidity": "Humidité relative, un ou plusieurs capteurs (moyenne et secours).",
           "outdoor_absolute_humidity": "Utiliser des capteurs d'humidité absolue existants (g/m³) plutôt que le calcul.",
           "rain": "Il pleut quand l'un d'eux est allumé. Aucune occasion pendant la pluie.",
-          "persons": "Personnes qui reçoivent les notifications quand elles sont à la maison. Vide : toutes les personnes dans la zone.",
-          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone."
+          "persons": "Personnes qui reçoivent les notifications. Une pièce peut avoir ses propres personnes. Vide : tout le monde.",
+          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone.",
+          "wind_gust": "Facultatif. La plus forte compte (km/h, m/s, mph ou nœuds). Les fenêtres motorisées ne sont pas ouvertes au-delà des seuils de rafales et sont refermées par vent fort."
         }
       },
       "night": {
@@ -35,22 +37,28 @@
         "title": "Plage horaire de nuit",
         "data": {
           "night_start": "Début",
-          "night_end": "Fin"
+          "night_end": "Fin",
+          "day_start": "Début de journée",
+          "day_end": "Fin de journée"
         },
         "data_description": {
           "night_start": "La nuit commence à cette heure.",
-          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début)."
+          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début).",
+          "day_start": "Le rafraîchissement de nuit fonctionne en dehors de la journée : le soir, la nuit et le matin.",
+          "day_end": "Fin de la journée pour le rafraîchissement de nuit."
         }
       },
       "night_entity": {
         "title": "Nuit d'après une entité",
         "data": {
           "night_entity": "Entité",
-          "night_values": "Valeurs de nuit"
+          "night_values": "Valeurs de nuit",
+          "day_values": "Valeurs de journée"
         },
         "data_description": {
           "night_entity": "Un input_select, select, sensor ou input_text.",
-          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement."
+          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement.",
+          "day_values": "Facultatif. États qui veulent dire « journée » : pas de rafraîchissement de nuit. Vide : la journée, c'est quand il ne fait pas nuit."
         }
       },
       "notifications": {
@@ -77,7 +85,9 @@
       "night_values_required": "Indiquez au moins une valeur qui vaut « nuit ».",
       "action_required": "Indiquez l'action à appeler.",
       "unknown_action": "Cette action n'existe pas.",
-      "invalid_data": "Les données de l'action doivent être un dictionnaire."
+      "invalid_data": "Les données de l'action doivent être un dictionnaire.",
+      "invalid_day_range": "Le début et la fin de journée doivent différer.",
+      "day_night_overlap": "Une valeur ne peut pas vouloir dire à la fois nuit et journée."
     },
     "abort": {
       "single_instance_allowed": "Aération est déjà configurée."
@@ -91,7 +101,9 @@
           "sensors": "Extérieur et présence",
           "night": "Nuit",
           "notifications": "Notifications",
-          "thresholds": "Seuils et délais"
+          "thresholds": "Seuils et délais",
+          "forgotten": "Fenêtres oubliées",
+          "cooling": "Rafraîchissement de nuit"
         }
       },
       "sensors": {
@@ -102,15 +114,17 @@
           "outdoor_absolute_humidity": "Humidité absolue extérieure (facultatif)",
           "rain": "Capteurs de pluie",
           "persons": "Personnes",
-          "presence_zone": "Zone de la maison"
+          "presence_zone": "Zone de la maison",
+          "wind_gust": "Capteurs de rafales"
         },
         "data_description": {
           "outdoor_temperature": "Un ou plusieurs capteurs. Avec plusieurs, la moyenne de ceux disponibles est utilisée.",
           "outdoor_humidity": "Humidité relative, un ou plusieurs capteurs (moyenne et secours).",
           "outdoor_absolute_humidity": "Utiliser des capteurs d'humidité absolue existants (g/m³) plutôt que le calcul.",
           "rain": "Il pleut quand l'un d'eux est allumé. Aucune occasion pendant la pluie.",
-          "persons": "Personnes qui reçoivent les notifications quand elles sont à la maison. Vide : toutes les personnes dans la zone.",
-          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone."
+          "persons": "Personnes qui reçoivent les notifications. Une pièce peut avoir ses propres personnes. Vide : tout le monde.",
+          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone.",
+          "wind_gust": "Facultatif. La plus forte compte (km/h, m/s, mph ou nœuds). Les fenêtres motorisées ne sont pas ouvertes au-delà des seuils de rafales et sont refermées par vent fort."
         }
       },
       "night": {
@@ -127,22 +141,28 @@
         "title": "Plage horaire de nuit",
         "data": {
           "night_start": "Début",
-          "night_end": "Fin"
+          "night_end": "Fin",
+          "day_start": "Début de journée",
+          "day_end": "Fin de journée"
         },
         "data_description": {
           "night_start": "La nuit commence à cette heure.",
-          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début)."
+          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début).",
+          "day_start": "Le rafraîchissement de nuit fonctionne en dehors de la journée : le soir, la nuit et le matin.",
+          "day_end": "Fin de la journée pour le rafraîchissement de nuit."
         }
       },
       "night_entity": {
         "title": "Nuit d'après une entité",
         "data": {
           "night_entity": "Entité",
-          "night_values": "Valeurs de nuit"
+          "night_values": "Valeurs de nuit",
+          "day_values": "Valeurs de journée"
         },
         "data_description": {
           "night_entity": "Un input_select, select, sensor ou input_text.",
-          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement."
+          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement.",
+          "day_values": "Facultatif. États qui veulent dire « journée » : pas de rafraîchissement de nuit. Vide : la journée, c'est quand il ne fait pas nuit."
         }
       },
       "notifications": {
@@ -195,6 +215,50 @@
           "return_delay": "Proposer à nouveau ce délai après le retour de quelqu'un.",
           "clear_time": "La proposition de la veille est effacée partout à cette heure."
         }
+      },
+      "forgotten": {
+        "title": "Fenêtres oubliées",
+        "description": "Les capteurs d'ouverture des pièces sont surveillés, plus les fenêtres ci-dessous. Les fenêtres motorisées sont refermées par la sécurité pluie et vent.",
+        "data": {
+          "extra_windows": "Autres fenêtres",
+          "forgotten_rain_delay": "Pluie : ouverte sous la pluie depuis",
+          "forgotten_cold_after": "Froid : ouverte depuis",
+          "forgotten_cold_outdoor": "Froid : dehors sous",
+          "forgotten_reminder": "Rappel toutes les"
+        },
+        "data_description": {
+          "extra_windows": "Capteurs d'ouverture de fenêtres hors des pièces (cuisine, salle de bain…).",
+          "forgotten_rain_delay": "Une fenêtre ouverte sous la pluie est signalée après ce délai. Une fenêtre déjà ouverte quand la pluie commence est signalée tout de suite.",
+          "forgotten_cold_after": "Une fenêtre ouverte depuis ce temps dans le froid est signalée.",
+          "forgotten_cold_outdoor": "Il fait froid sous cette température extérieure.",
+          "forgotten_reminder": "Rappel tant que des fenêtres restent oubliées."
+        }
+      },
+      "cooling": {
+        "title": "Rafraîchissement de nuit",
+        "description": "Le soir, la nuit et le matin, ouvre les fenêtres motorisées quand il fait chaud dedans et plus frais dehors, puis referme ce qu'elle a ouvert. S'active avec l'interrupteur Rafraîchissement de nuit.",
+        "data": {
+          "cooling_covers": "Fenêtres à ouvrir",
+          "cooling_temperature": "Capteurs de température intérieure",
+          "cooling_position": "Position d'ouverture",
+          "cooling_start_min": "Ouvrir : dedans au-dessus de",
+          "cooling_delta": "Ouvrir : dehors plus frais d'au moins",
+          "cooling_stop_min": "Fermer : dedans sous",
+          "cooling_close_delta": "Fermer : dehors plus frais de moins de",
+          "gust_open_max": "Ouvrir : rafales sous",
+          "gust_close": "Sécurité : fermer au-dessus de"
+        },
+        "data_description": {
+          "cooling_covers": "Fenêtres motorisées (cover), par exemple les fenêtres de toit de l'étage.",
+          "cooling_temperature": "Leur moyenne est comparée à l'extérieur (par exemple les capteurs de l'étage).",
+          "cooling_position": "Position à laquelle les fenêtres sont ouvertes.",
+          "cooling_start_min": "Les fenêtres s'ouvrent quand la moyenne intérieure dépasse cette valeur…",
+          "cooling_delta": "…et que dehors est plus frais d'au moins cet écart.",
+          "cooling_stop_min": "Refermer quand la moyenne intérieure descend sous cette valeur.",
+          "cooling_close_delta": "Refermer quand dehors n'est plus plus frais que dedans de cet écart.",
+          "gust_open_max": "Pas d'ouverture avec des rafales plus fortes (avec un capteur de rafales).",
+          "gust_close": "Toute fenêtre motorisée ouverte est refermée au-delà de ces rafales, et sous la pluie, même ouverte à la main."
+        }
       }
     },
     "error": {
@@ -204,7 +268,11 @@
       "night_values_required": "Indiquez au moins une valeur qui vaut « nuit ».",
       "action_required": "Indiquez l'action à appeler.",
       "unknown_action": "Cette action n'existe pas.",
-      "invalid_data": "Les données de l'action doivent être un dictionnaire."
+      "invalid_data": "Les données de l'action doivent être un dictionnaire.",
+      "invalid_day_range": "Le début et la fin de journée doivent différer.",
+      "day_night_overlap": "Une valeur ne peut pas vouloir dire à la fois nuit et journée.",
+      "gust_close_too_low": "Doit être au moins égal au seuil d'ouverture.",
+      "stop_above_start": "Doit être sous la température d'ouverture."
     }
   },
   "config_subentries": {
@@ -223,7 +291,9 @@
             "temperature": "Capteurs de température",
             "humidity": "Capteurs d'humidité",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
-            "openings": "Ouvrants"
+            "openings": "Ouvrants",
+            "open_position": "Position d'ouverture",
+            "persons": "Personnes"
           },
           "data_description": {
             "name": "Affiché dans les notifications et le journal.",
@@ -231,7 +301,9 @@
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
             "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
-            "openings": "Capteurs d'ouverture (allumé = ouvert) ou volets/fenêtres motorisés. La pièce est ouverte quand l'un d'eux l'est."
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Les fenêtres motorisées ont des boutons Ouvrir et Fermer dans les notifications.",
+            "open_position": "Position des fenêtres motorisées quand on appuie sur Ouvrir dans une notification.",
+            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages. Avec des fenêtres motorisées, elles sont prévenues même hors de la maison, pour ouvrir ou fermer à distance."
           }
         },
         "reconfigure": {
@@ -242,7 +314,9 @@
             "temperature": "Capteurs de température",
             "humidity": "Capteurs d'humidité",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
-            "openings": "Ouvrants"
+            "openings": "Ouvrants",
+            "open_position": "Position d'ouverture",
+            "persons": "Personnes"
           },
           "data_description": {
             "name": "Affiché dans les notifications et le journal.",
@@ -250,7 +324,9 @@
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
             "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
-            "openings": "Capteurs d'ouverture (allumé = ouvert) ou volets/fenêtres motorisés. La pièce est ouverte quand l'un d'eux l'est."
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Les fenêtres motorisées ont des boutons Ouvrir et Fermer dans les notifications.",
+            "open_position": "Position des fenêtres motorisées quand on appuie sur Ouvrir dans une notification.",
+            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages. Avec des fenêtres motorisées, elles sont prévenues même hors de la maison, pour ouvrir ou fermer à distance."
           }
         }
       },
@@ -329,6 +405,29 @@
             "name": "Personnes"
           }
         }
+      },
+      "forgotten_windows": {
+        "name": "Fenêtres oubliées",
+        "state_attributes": {
+          "windows": {
+            "name": "Fenêtres"
+          },
+          "reasons": {
+            "name": "Raisons",
+            "state": {
+              "rain": "Pluie",
+              "cold": "Froid"
+            }
+          }
+        }
+      },
+      "night_cooling_active": {
+        "name": "Rafraîchissement de nuit en cours",
+        "state_attributes": {
+          "windows": {
+            "name": "Fenêtres"
+          }
+        }
       }
     },
     "sensor": {
@@ -367,6 +466,274 @@
       },
       "outdoor_absolute_humidity": {
         "name": "Humidité absolue extérieure"
+      },
+      "cooling_temperature": {
+        "name": "Température intérieure du rafraîchissement"
+      },
+      "dew_point_perception": {
+        "name": "Ressenti du point de rosée",
+        "state": {
+          "dry": "Sec",
+          "very_comfortable": "Très confortable",
+          "comfortable": "Confortable",
+          "ok_but_humid": "Correct mais humide",
+          "somewhat_uncomfortable": "Un peu inconfortable",
+          "quite_uncomfortable": "Assez inconfortable",
+          "extremely_uncomfortable": "Très inconfortable",
+          "severely_high": "Extrêmement élevé"
+        }
+      },
+      "outdoor_dew_point_perception": {
+        "name": "Ressenti du point de rosée (extérieur)",
+        "state": {
+          "dry": "Sec",
+          "very_comfortable": "Très confortable",
+          "comfortable": "Confortable",
+          "ok_but_humid": "Correct mais humide",
+          "somewhat_uncomfortable": "Un peu inconfortable",
+          "quite_uncomfortable": "Assez inconfortable",
+          "extremely_uncomfortable": "Très inconfortable",
+          "severely_high": "Extrêmement élevé"
+        }
+      },
+      "frost_point": {
+        "name": "Point de givre"
+      },
+      "outdoor_frost_point": {
+        "name": "Point de givre (extérieur)"
+      },
+      "frost_risk": {
+        "name": "Risque de gel",
+        "state": {
+          "no_risk": "Aucun risque",
+          "unlikely": "Peu probable",
+          "probable": "Probable",
+          "high": "Élevé"
+        }
+      },
+      "outdoor_frost_risk": {
+        "name": "Risque de gel (extérieur)",
+        "state": {
+          "no_risk": "Aucun risque",
+          "unlikely": "Peu probable",
+          "probable": "Probable",
+          "high": "Élevé"
+        }
+      },
+      "heat_index": {
+        "name": "Indice de chaleur"
+      },
+      "outdoor_heat_index": {
+        "name": "Indice de chaleur (extérieur)"
+      },
+      "humidex": {
+        "name": "Humidex"
+      },
+      "outdoor_humidex": {
+        "name": "Humidex (extérieur)"
+      },
+      "humidex_perception": {
+        "name": "Ressenti humidex",
+        "state": {
+          "comfortable": "Confortable",
+          "noticeable_discomfort": "Inconfort perceptible",
+          "evident_discomfort": "Inconfort évident",
+          "great_discomfort": "Fort inconfort",
+          "dangerous_discomfort": "Inconfort dangereux",
+          "heat_stroke": "Coup de chaleur"
+        }
+      },
+      "outdoor_humidex_perception": {
+        "name": "Ressenti humidex (extérieur)",
+        "state": {
+          "comfortable": "Confortable",
+          "noticeable_discomfort": "Inconfort perceptible",
+          "evident_discomfort": "Inconfort évident",
+          "great_discomfort": "Fort inconfort",
+          "dangerous_discomfort": "Inconfort dangereux",
+          "heat_stroke": "Coup de chaleur"
+        }
+      },
+      "relative_strain_perception": {
+        "name": "Ressenti de contrainte relative",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slight_discomfort": "Léger inconfort",
+          "discomfort": "Inconfort",
+          "significant_discomfort": "Inconfort important",
+          "extreme_discomfort": "Inconfort extrême"
+        },
+        "state_attributes": {
+          "relative_strain_index": {
+            "name": "Indice de contrainte relative"
+          }
+        }
+      },
+      "outdoor_relative_strain_perception": {
+        "name": "Ressenti de contrainte relative (extérieur)",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slight_discomfort": "Léger inconfort",
+          "discomfort": "Inconfort",
+          "significant_discomfort": "Inconfort important",
+          "extreme_discomfort": "Inconfort extrême"
+        },
+        "state_attributes": {
+          "relative_strain_index": {
+            "name": "Indice de contrainte relative"
+          }
+        }
+      },
+      "summer_scharlau_perception": {
+        "name": "Ressenti Scharlau d'été",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slightly_uncomfortable": "Légèrement inconfortable",
+          "moderately_uncomfortable": "Modérément inconfortable",
+          "highly_uncomfortable": "Très inconfortable"
+        },
+        "state_attributes": {
+          "summer_scharlau_index": {
+            "name": "Indice Scharlau d'été"
+          }
+        }
+      },
+      "outdoor_summer_scharlau_perception": {
+        "name": "Ressenti Scharlau d'été (extérieur)",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slightly_uncomfortable": "Légèrement inconfortable",
+          "moderately_uncomfortable": "Modérément inconfortable",
+          "highly_uncomfortable": "Très inconfortable"
+        },
+        "state_attributes": {
+          "summer_scharlau_index": {
+            "name": "Indice Scharlau d'été"
+          }
+        }
+      },
+      "winter_scharlau_perception": {
+        "name": "Ressenti Scharlau d'hiver",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slightly_uncomfortable": "Légèrement inconfortable",
+          "moderately_uncomfortable": "Modérément inconfortable",
+          "highly_uncomfortable": "Très inconfortable"
+        },
+        "state_attributes": {
+          "winter_scharlau_index": {
+            "name": "Indice Scharlau d'hiver"
+          }
+        }
+      },
+      "outdoor_winter_scharlau_perception": {
+        "name": "Ressenti Scharlau d'hiver (extérieur)",
+        "state": {
+          "outside_calculable_range": "Hors plage de calcul",
+          "comfortable": "Confortable",
+          "slightly_uncomfortable": "Légèrement inconfortable",
+          "moderately_uncomfortable": "Modérément inconfortable",
+          "highly_uncomfortable": "Très inconfortable"
+        },
+        "state_attributes": {
+          "winter_scharlau_index": {
+            "name": "Indice Scharlau d'hiver"
+          }
+        }
+      },
+      "summer_simmer_index": {
+        "name": "Indice Summer Simmer"
+      },
+      "outdoor_summer_simmer_index": {
+        "name": "Indice Summer Simmer (extérieur)"
+      },
+      "summer_simmer_perception": {
+        "name": "Ressenti Summer Simmer",
+        "state": {
+          "cool": "Frais",
+          "slightly_cool": "Légèrement frais",
+          "comfortable": "Confortable",
+          "slightly_warm": "Légèrement chaud",
+          "increasing_discomfort": "Inconfort croissant",
+          "extremely_warm": "Très chaud",
+          "danger_of_heatstroke": "Risque de coup de chaleur",
+          "extreme_danger_of_heatstroke": "Risque extrême de coup de chaleur",
+          "circulatory_collapse_imminent": "Collapsus circulatoire imminent"
+        }
+      },
+      "outdoor_summer_simmer_perception": {
+        "name": "Ressenti Summer Simmer (extérieur)",
+        "state": {
+          "cool": "Frais",
+          "slightly_cool": "Légèrement frais",
+          "comfortable": "Confortable",
+          "slightly_warm": "Légèrement chaud",
+          "increasing_discomfort": "Inconfort croissant",
+          "extremely_warm": "Très chaud",
+          "danger_of_heatstroke": "Risque de coup de chaleur",
+          "extreme_danger_of_heatstroke": "Risque extrême de coup de chaleur",
+          "circulatory_collapse_imminent": "Collapsus circulatoire imminent"
+        }
+      },
+      "wet_bulb_temperature": {
+        "name": "Température humide"
+      },
+      "outdoor_wet_bulb_temperature": {
+        "name": "Température humide (extérieur)"
+      },
+      "thoms_discomfort_index": {
+        "name": "Indice d'inconfort de Thom"
+      },
+      "outdoor_thoms_discomfort_index": {
+        "name": "Indice d'inconfort de Thom (extérieur)"
+      },
+      "thoms_discomfort_perception": {
+        "name": "Ressenti d'inconfort de Thom",
+        "state": {
+          "no_discomfort": "Aucun inconfort",
+          "less_than_half": "Moins de la moitié incommodée",
+          "more_than_half": "Plus de la moitié incommodée",
+          "most": "La plupart incommodés",
+          "everyone": "Tout le monde incommodé",
+          "dangerous": "Dangereux"
+        }
+      },
+      "outdoor_thoms_discomfort_perception": {
+        "name": "Ressenti d'inconfort de Thom (extérieur)",
+        "state": {
+          "no_discomfort": "Aucun inconfort",
+          "less_than_half": "Moins de la moitié incommodée",
+          "more_than_half": "Plus de la moitié incommodée",
+          "most": "La plupart incommodés",
+          "everyone": "Tout le monde incommodé",
+          "dangerous": "Dangereux"
+        }
+      },
+      "humidity_ratio": {
+        "name": "Rapport de mélange"
+      },
+      "outdoor_humidity_ratio": {
+        "name": "Rapport de mélange (extérieur)"
+      },
+      "moist_air_enthalpy": {
+        "name": "Enthalpie de l'air humide"
+      },
+      "outdoor_moist_air_enthalpy": {
+        "name": "Enthalpie de l'air humide (extérieur)"
+      },
+      "vapor_pressure_deficit": {
+        "name": "Déficit de pression de vapeur"
+      },
+      "outdoor_vapor_pressure_deficit": {
+        "name": "Déficit de pression de vapeur (extérieur)"
+      },
+      "outdoor_dew_point": {
+        "name": "Point de rosée (extérieur)"
       }
     },
     "switch": {
@@ -375,6 +742,9 @@
       },
       "suspend_notifications": {
         "name": "Suspendre les notifications"
+      },
+      "night_cooling": {
+        "name": "Rafraîchissement de nuit"
       }
     }
   },
@@ -414,6 +784,26 @@
     "evaluate": {
       "name": "Réévaluer",
       "description": "Réévalue toutes les pièces maintenant."
+    },
+    "open_windows": {
+      "name": "Ouvrir les fenêtres",
+      "description": "Ouvre les fenêtres motorisées de pièces (jamais sous la pluie ni par vent fort).",
+      "fields": {
+        "rooms": {
+          "name": "Pièces",
+          "description": "Noms des pièces. Toutes les pièces avec fenêtres motorisées si vide."
+        }
+      }
+    },
+    "close_windows": {
+      "name": "Fermer les fenêtres",
+      "description": "Ferme les fenêtres motorisées de pièces.",
+      "fields": {
+        "rooms": {
+          "name": "Pièces",
+          "description": "Noms des pièces. Toutes les pièces avec fenêtres motorisées si vide."
+        }
+      }
     }
   },
   "exceptions": {
@@ -428,6 +818,12 @@
     },
     "unknown_room": {
       "message": "Pièce inconnue : {room}."
+    },
+    "unsafe_to_open": {
+      "message": "Les fenêtres ne sont pas ouvertes : {reason}."
+    },
+    "no_motorized_window": {
+      "message": "{room} n'a pas de fenêtre motorisée."
     }
   },
   "issues": {

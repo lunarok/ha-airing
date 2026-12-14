@@ -25,11 +25,28 @@ from .const import (
     CONF_CLOSE_OUTDOOR_MAX,
     CONF_COOL_DELTA,
     CONF_COOL_INDOOR_MIN,
+    CONF_COOLING_CLOSE_DELTA,
+    CONF_COOLING_COVERS,
+    CONF_COOLING_DELTA,
+    CONF_COOLING_POSITION,
+    CONF_COOLING_START_MIN,
+    CONF_COOLING_STOP_MIN,
+    CONF_COOLING_TEMPERATURE,
     CONF_DASHBOARD_LINK,
+    CONF_DAY_END,
+    CONF_DAY_START,
+    CONF_DAY_VALUES,
     CONF_DELAY_OFF,
     CONF_DELAY_ON,
     CONF_DRY_EXCESS_MIN,
     CONF_DRY_HUMIDITY_MIN,
+    CONF_EXTRA_WINDOWS,
+    CONF_FORGOTTEN_COLD_AFTER,
+    CONF_FORGOTTEN_COLD_OUTDOOR,
+    CONF_FORGOTTEN_RAIN_DELAY,
+    CONF_FORGOTTEN_REMINDER,
+    CONF_GUST_CLOSE,
+    CONF_GUST_OPEN_MAX,
     CONF_HUMIDITY,
     CONF_MISSED_MIN_DURATION,
     CONF_NAME,
@@ -41,6 +58,7 @@ from .const import (
     CONF_NOTIFY_ACTION,
     CONF_NOTIFY_DATA,
     CONF_NOTIFY_MODE,
+    CONF_OPEN_POSITION,
     CONF_OPENINGS,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
     CONF_OUTDOOR_HUMIDITY,
@@ -52,6 +70,7 @@ from .const import (
     CONF_SHORT_AIRING_OUTDOOR,
     CONF_TEMPERATURE,
     CONF_USEFUL_DROP,
+    CONF_WIND_GUST,
     DEFAULTS,
     DOMAIN,
     NIGHT_MODE_ENTITY,
@@ -107,6 +126,9 @@ def _sensors_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_RAIN, default=values.get(CONF_RAIN, [])): _entities(
                 "binary_sensor"
             ),
+            vol.Optional(
+                CONF_WIND_GUST, default=values.get(CONF_WIND_GUST, [])
+            ): _entities("sensor"),
             vol.Optional(CONF_PERSONS, default=values.get(CONF_PERSONS, [])): _entities(
                 "person"
             ),
@@ -156,6 +178,14 @@ def _night_time_schema(values: dict[str, Any]) -> vol.Schema:
                 CONF_NIGHT_END,
                 default=values.get(CONF_NIGHT_END, DEFAULTS[CONF_NIGHT_END]),
             ): selector.TimeSelector(),
+            vol.Required(
+                CONF_DAY_START,
+                default=values.get(CONF_DAY_START, DEFAULTS[CONF_DAY_START]),
+            ): selector.TimeSelector(),
+            vol.Required(
+                CONF_DAY_END,
+                default=values.get(CONF_DAY_END, DEFAULTS[CONF_DAY_END]),
+            ): selector.TimeSelector(),
         }
     )
 
@@ -175,6 +205,9 @@ def _night_entity_schema(values: dict[str, Any]) -> vol.Schema:
             ),
             vol.Required(
                 CONF_NIGHT_VALUES, default=values.get(CONF_NIGHT_VALUES, [])
+            ): selector.TextSelector(selector.TextSelectorConfig(multiple=True)),
+            vol.Optional(
+                CONF_DAY_VALUES, default=values.get(CONF_DAY_VALUES, [])
             ): selector.TextSelector(selector.TextSelectorConfig(multiple=True)),
         }
     )
@@ -268,9 +301,76 @@ def _thresholds_schema(values: dict[str, Any]) -> vol.Schema:
     return vol.Schema(schema)
 
 
+FORGOTTEN_FIELDS: list[tuple[str, selector.Selector]] = [
+    (CONF_FORGOTTEN_RAIN_DELAY, _number(0, 60, 1, "min")),
+    (CONF_FORGOTTEN_COLD_AFTER, _number(0, 240, 1, "min")),
+    (CONF_FORGOTTEN_COLD_OUTDOOR, _number(-20, 30, 0.5, "°C")),
+    (CONF_FORGOTTEN_REMINDER, _number(5, 720, 5, "min")),
+]
+
+COOLING_FIELDS: list[tuple[str, selector.Selector]] = [
+    (CONF_COOLING_POSITION, _number(1, 100, 1, "%")),
+    (CONF_COOLING_START_MIN, _number(15, 35, 0.5, "°C")),
+    (CONF_COOLING_DELTA, _number(0, 10, 0.5, "°C")),
+    (CONF_COOLING_STOP_MIN, _number(10, 30, 0.5, "°C")),
+    (CONF_COOLING_CLOSE_DELTA, _number(-5, 10, 0.5, "°C")),
+    (CONF_GUST_OPEN_MAX, _number(0, 150, 1, "km/h")),
+    (CONF_GUST_CLOSE, _number(0, 150, 1, "km/h")),
+]
+
+
+def _fields_schema(
+    values: dict[str, Any], fields: list[tuple[str, selector.Selector]]
+) -> dict[Any, Any]:
+    return {
+        vol.Required(key, default=values.get(key, DEFAULTS[key])): field
+        for key, field in fields
+    }
+
+
+def _forgotten_schema(values: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_EXTRA_WINDOWS, default=values.get(CONF_EXTRA_WINDOWS, [])
+            ): _entities("binary_sensor"),
+            **_fields_schema(values, FORGOTTEN_FIELDS),
+        }
+    )
+
+
+def _cooling_schema(values: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_COOLING_COVERS, default=values.get(CONF_COOLING_COVERS, [])
+            ): _entities("cover"),
+            vol.Optional(
+                CONF_COOLING_TEMPERATURE,
+                default=values.get(CONF_COOLING_TEMPERATURE, []),
+            ): _entities("sensor", "temperature"),
+            **_fields_schema(values, COOLING_FIELDS),
+        }
+    )
+
+
+def _validate_cooling(user_input: dict[str, Any]) -> dict[str, str]:
+    if user_input.get(CONF_COOLING_COVERS) and not user_input.get(
+        CONF_COOLING_TEMPERATURE
+    ):
+        return {CONF_COOLING_TEMPERATURE: "temperature_required"}
+    if user_input[CONF_GUST_CLOSE] < user_input[CONF_GUST_OPEN_MAX]:
+        return {CONF_GUST_CLOSE: "gust_close_too_low"}
+    if user_input[CONF_COOLING_STOP_MIN] >= user_input[CONF_COOLING_START_MIN]:
+        return {CONF_COOLING_STOP_MIN: "stop_above_start"}
+    return {}
+
+
 def _validate_night_time(user_input: dict[str, Any]) -> dict[str, str]:
     if user_input[CONF_NIGHT_START] == user_input[CONF_NIGHT_END]:
         return {"base": "invalid_night_range"}
+    if user_input.get(CONF_DAY_START) == user_input.get(CONF_DAY_END):
+        return {"base": "invalid_day_range"}
     return {}
 
 
@@ -279,6 +379,11 @@ def _validate_night_entity(user_input: dict[str, Any]) -> dict[str, str]:
     if not values:
         return {CONF_NIGHT_VALUES: "night_values_required"}
     user_input[CONF_NIGHT_VALUES] = values
+    user_input[CONF_DAY_VALUES] = [
+        v.strip() for v in user_input.get(CONF_DAY_VALUES, []) if v.strip()
+    ]
+    if set(values) & set(user_input[CONF_DAY_VALUES]):
+        return {CONF_DAY_VALUES: "day_night_overlap"}
     return {}
 
 
@@ -401,7 +506,14 @@ class AiringOptionsFlow(OptionsFlow):
         self._options = dict(self.config_entry.options)
         return self.async_show_menu(
             step_id="init",
-            menu_options=["sensors", "night", "notifications", "thresholds"],
+            menu_options=[
+                "sensors",
+                "night",
+                "notifications",
+                "thresholds",
+                "forgotten",
+                "cooling",
+            ],
         )
 
     def _save(self, changes: dict[str, Any]) -> ConfigFlowResult:
@@ -493,6 +605,31 @@ class AiringOptionsFlow(OptionsFlow):
             step_id="thresholds", data_schema=_thresholds_schema(self._options)
         )
 
+    async def async_step_forgotten(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Forgotten windows."""
+        if user_input is not None:
+            return self._save(user_input)
+        return self.async_show_form(
+            step_id="forgotten", data_schema=_forgotten_schema(self._options)
+        )
+
+    async def async_step_cooling(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Night cooling with motorized windows."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = _validate_cooling(user_input)
+            if not errors:
+                return self._save(user_input)
+        return self.async_show_form(
+            step_id="cooling",
+            data_schema=_cooling_schema(user_input or self._options),
+            errors=errors,
+        )
+
 
 def _room_schema(values: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
@@ -514,6 +651,13 @@ def _room_schema(values: dict[str, Any]) -> vol.Schema:
             ): _entities("sensor"),
             vol.Optional(CONF_OPENINGS, default=values.get(CONF_OPENINGS, [])): (
                 _entities(["binary_sensor", "cover"])
+            ),
+            vol.Required(
+                CONF_OPEN_POSITION,
+                default=values.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION]),
+            ): _number(1, 100, 1, "%"),
+            vol.Optional(CONF_PERSONS, default=values.get(CONF_PERSONS, [])): (
+                _entities("person")
             ),
         }
     )

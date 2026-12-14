@@ -37,6 +37,16 @@ Commence une nouvelle journée de journal : les compteurs « aujourd'hui » repa
 
 Réévalue toutes les pièces maintenant.
 
+## `airing.open_windows`, `airing.close_windows`
+
+Ouvrent ou ferment les fenêtres motorisées de pièces (`rooms` : noms des pièces, par défaut toutes celles qui ont des fenêtres motorisées). L'ouverture utilise la position d'ouverture de chaque pièce et est refusée sous la pluie ou par vent fort.
+
+```yaml
+- action: airing.open_windows
+  data:
+    rooms: [Chambre]
+```
+
 ## Événements
 
 | Événement | Données |
@@ -44,7 +54,20 @@ Réévalue toutes les pièces maintenant.
 | `airing_opportunity_started` | `room_id`, `room`, `reasons`, `reason_text` |
 | `airing_opportunity_ended` | `room_id`, `room`, `reasons`, `seized`, `missed`, `duration_min` |
 | `airing_opening_closed` | l'entrée du journal : `room`, `start`, `end`, `duration_min`, valeurs avant et après, `drop`, `useful`… |
+| `airing_windows_opened` | `room_id`, `room`, `windows`, `position` (bouton Ouvrir ou action) |
+| `airing_window_forgotten` | `windows`, `new` (vide pour un rappel), `reasons`, `rain`, `cold` |
+| `airing_night_cooling_opened` | `windows`, `position`, `floor_temperature`, `outdoor_temperature` |
+| `airing_night_cooling_closed` | `windows`, `reason` (`rain`, `wind`, `warm_outside`, `cool_enough`, `day`, `disabled`) |
+| `airing_safety_closed` | `windows`, `reason` (`rain`, `wind`) |
 
 ## Boutons des notifications
 
-Les boutons **Ok** envoient `mobile_app_notification_action` avec `action: AIRING_OK_<id de la pièce>` (un par pièce, jusqu'à 3 pièces) ou `AIRING_OK_ALL` (4 pièces ou plus). Si vous notifiez par votre propre script, ajoutez `{{ actions }}` dans `data.actions` de l'application compagnon pour les obtenir.
+Les boutons envoient `mobile_app_notification_action` avec :
+
+| Action | Effet |
+|---|---|
+| `AIRING_OK_<id de la pièce>`, `AIRING_OK_ALL` | Faire taire la pièce (ou toutes) jusqu'à la fin de l'occasion |
+| `AIRING_OPEN_<id de la pièce>`, `AIRING_OPEN_ALL` | Ouvrir les fenêtres motorisées (et faire taire la pièce) |
+| `AIRING_CLOSE_<id de la pièce>`, `AIRING_CLOSE_ALL` | Fermer les fenêtres motorisées |
+
+Un Ok par pièce jusqu'à 3 pièces, un seul Ok à partir de 4. Des boutons Ouvrir s'ajoutent pour les pièces à fenêtres motorisées ; au plus 3 boutons sont affichés, les boutons Ouvrir étant regroupés en premier. Si vous notifiez par votre propre script, ajoutez `{{ actions }}` dans `data.actions` de l'application compagnon pour les obtenir. Chaque personne reçoit une notification avec ses propres pièces : votre script est appelé une fois par groupe de personnes, avec `recipients`.
