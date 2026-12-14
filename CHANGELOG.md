@@ -1,5 +1,35 @@
 # Changelog
 
+## v1.0.1 (2026-12-14)
+
+### English
+
+#### New
+
+- Tests now fail when Airing uses a deprecated Home Assistant name. Home Assistant only logs these, so the previous check did not see them.
+
+#### Fixes
+
+- The CO2 sensor no longer uses the deprecated constant `CONCENTRATION_PARTS_PER_MILLION`, which Home Assistant 2027.8 removes. Airing uses `UnitOfRatio.PARTS_PER_MILLION` and keeps working on older versions.
+
+#### Breaking changes
+
+- None. The unit stays "ppm"; minimum Home Assistant version unchanged (2025.10).
+
+### Français
+
+#### Nouveautés
+
+- Les tests échouent désormais si Airing utilise un nom déprécié de Home Assistant. Home Assistant se contente de les journaliser, la vérification précédente ne les voyait donc pas.
+
+#### Corrections
+
+- Le capteur CO2 n'utilise plus la constante dépréciée `CONCENTRATION_PARTS_PER_MILLION`, supprimée dans Home Assistant 2027.8. Airing utilise `UnitOfRatio.PARTS_PER_MILLION` et reste compatible avec les versions plus anciennes.
+
+#### Changements cassants
+
+- Aucun. L'unité reste « ppm » ; version minimale de Home Assistant inchangée (2025.10).
+
 ## v1.0.0 (2026-12-14)
 
 ### English
