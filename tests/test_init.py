@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
+from custom_components.airing import _room_device
 from custom_components.airing.const import (
     ACTION_OK_ALL,
     CONF_NOTIFY_DATA,
@@ -48,6 +49,11 @@ async def setup(hass: HomeAssistant, rooms: int = 2, **options) -> tuple:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry, calls
+
+
+def room_device(hass: HomeAssistant, entry_id: str, room: str) -> dr.DeviceEntry | None:
+    """Return the device of a room, on any supported Home Assistant version."""
+    return _room_device(dr.async_get(hass), entry_id, room)
 
 
 def entity_id(hass: HomeAssistant, room: str, key: str, domain: str = "sensor") -> str:
@@ -87,9 +93,13 @@ async def test_entities_and_values(hass: HomeAssistant) -> None:
     )
     assert float(hass.states.get(house).state) == pytest.approx(6.6, abs=0.1)
     # One device per room, linked to its subentry
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "room0")})
+    device = room_device(hass, entry.entry_id, "room0")
     assert device.name == "Bedroom"
-    assert "room0" in device.config_entries_subentries[entry.entry_id]
+    if hasattr(device, "config_subentry_id"):  # Home Assistant 2026.8+
+        assert device.config_entry_id == entry.entry_id
+        assert device.config_subentry_id == "room0"
+    else:
+        assert "room0" in device.config_entries_subentries[entry.entry_id]
 
 
 @pytest.mark.usefixtures("humid_day")
@@ -154,9 +164,13 @@ async def test_proposal_ok_and_journal(
     hass.states.async_set("sensor.room0_humidity", "40")
     await hass.async_block_till_done()
     # The room can be closed: notification to the people at home
-    assert hass.states.get(entity_id(hass, "room0", "advice")).state == "close"
+    advice = hass.states.get(entity_id(hass, "room0", "advice"))
+    assert advice.state == "close"
+    assert advice.attributes["close_reason"] == "dried"
     assert calls[-1].data["tag"] == TAG_CLOSE
-    assert "Bedroom" in calls[-1].data["message"]
+    assert (
+        calls[-1].data["message"].startswith("🪟 You can close: Bedroom (air dried: ")
+    )
     set_room(hass, 0, humidity=40, window="off")
     await hass.async_block_till_done()
     assert calls[-1].data["tag"] == TAG_CLOSE
@@ -538,7 +552,7 @@ async def test_french_area_fahrenheit_cover_zone_only(
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "roomfr")})
+    device = room_device(hass, entry.entry_id, "roomfr")
     assert device.area_id == area.id
     await advance(hass, freezer, 16)
     assert calls[0].data["recipients"] == ["person.guest"]
@@ -553,3 +567,46 @@ async def test_french_area_fahrenheit_cover_zone_only(
     )
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_room_devices_areas_and_removal(hass: HomeAssistant) -> None:
+    """Each room keeps its own device and area; removing a room removes its device."""
+    from homeassistant.helpers import area_registry as ar
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.airing.const import SUBENTRY_ROOM
+
+    from .conftest import BASE_OPTIONS, ROOM_NAMES, room_data
+
+    areas = ar.async_get(hass)
+    bedroom = areas.async_create("Bedroom")
+    living = areas.async_create("Living room")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options=dict(BASE_OPTIONS),
+        subentries_data=[
+            {
+                "data": {**room_data(ROOM_NAMES[i], i), "area": area.id},
+                "subentry_type": SUBENTRY_ROOM,
+                "title": ROOM_NAMES[i],
+                "unique_id": None,
+                "subentry_id": f"room{i}",
+            }
+            for i, area in enumerate((bedroom, living))
+        ],
+    )
+    for i in range(2):
+        set_room(hass, i)
+    set_outdoor(hass)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert room_device(hass, entry.entry_id, "room0").area_id == bedroom.id
+    assert room_device(hass, entry.entry_id, "room1").area_id == living.id
+
+    hass.config_entries.async_remove_subentry(entry, "room1")
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert room_device(hass, entry.entry_id, "room1") is None
+    assert room_device(hass, entry.entry_id, "room0").area_id == bedroom.id

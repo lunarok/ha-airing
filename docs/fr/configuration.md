@@ -81,8 +81,12 @@ Paramètres → Appareils et services → Airing → **Configurer** : extérieur
 | Rafraîchir : extérieur plus frais d'au moins | 2 °C |
 | Assécher : humidité relative à partir de | 60 % |
 | Assécher : excès d'humidité à partir de | 2 g/m³ |
-| Refermer : excès sous / extérieur sous | 1 g/m³ / 18 °C |
+| Refermer : excès sous | 1 g/m³ |
+| Froid dehors : sous | 18 °C |
 | Refermer : ouvert depuis au moins | 5 min |
+| Refermer : baisse d'humidité sous (en 10 min) | 0,2 g/m³ |
+| Refermer : pièce rafraîchie de (sous le seuil de rafraîchissement) | 2 °C, donc 23 °C |
+| Température minimale de confort | 18 °C |
 | Délai avant une occasion / avant de la retirer | 15 min / 5 min |
 | Occasion manquée à partir de | 15 min |
 | Ouverture utile : baisse de | 0,5 g/m³ |
@@ -124,7 +128,14 @@ S'active avec l'interrupteur **Rafraîchissement de nuit** (éteint par défaut)
 - Les conditions doivent tenir 15 min, tout fermé, hors nuit et hors pluie, pour que l'occasion commence. Elle se termine 5 min après leur disparition, tout de suite la nuit, sous la pluie ou quand on ouvre la pièce (elle est alors « saisie »).
 - La **proposition** regroupe toutes les pièces qui ont une occasion et part vers les personnes présentes. Jusqu'à 3 pièces, un bouton **Ok** par pièce ; à partir de 4, un seul **Ok** pour toutes. **Ok** fait taire la pièce jusqu'à la fin de son occasion.
 - Personne à la maison : rien n'est envoyé ; la proposition part 10 min après le retour de quelqu'un.
-- **Tu peux refermer** : une pièce ouverte dont l'excès passe sous 1 g/m³ avec moins de 18 °C dehors, ouverte depuis 5 min (ou quand il pleut).
+- **Tu peux refermer** suit la raison de l'ouverture, en toute saison, après 5 min d'ouverture :
+  - **ouverte pour assécher** : excès sous 1 g/m³ (quelle que soit la température extérieure), humidité relative revenue 5 points sous le seuil d'assèchement (55 %), ou humidité absolue qui a baissé de moins de 0,2 g/m³ en 10 min ;
+  - **ouverte pour rafraîchir** : pièce sous 23 °C (seuil de rafraîchissement − 2 °C), dehors plus assez frais (≥ dedans − 0,5 °C, le réglage du rafraîchissement de nuit), ou température qui a baissé de moins de 0,2 °C en 10 min ;
+  - ouverte pour **les deux** : quand les deux sont atteints ;
+  - **ouverte sans occasion** : excès sous 1 g/m³, ou, quand il fait moins de 18 °C dehors, pièce qui a perdu plus de 2 °C depuis l'ouverture ou qui passe sous 18 °C ;
+  - **toujours** quand il pleut.
+
+  La notification dit pourquoi (« air asséché : 7,1 g/m³ contre 6,8 dehors », « pièce rafraîchie à 22,8 °C », « dehors plus chaud que dedans »), tout comme l'attribut `close_reason` du capteur Conseil. Une fois donné, le conseil reste jusqu'à la fermeture (sauf pour la pluie).
 - Chaque jour à 4 h, les notifications de la veille sont effacées partout.
 - **Personnes par pièce** : chaque personne reçoit les pièces qui la concernent, dans une seule notification. Jusqu'à 3 pièces un **Ok** par pièce, à partir de 4 un seul **Ok**. Avec des fenêtres motorisées, des boutons **Ouvrir** s'ajoutent ; un téléphone affiche au plus 3 boutons, donc les boutons Ouvrir sont d'abord regroupés (« Ouvrir » pour toutes), puis les boutons Ok.
 - **Rafraîchissement de nuit** (interrupteur allumé), hors journée : ouvre les fenêtres fermées quand la moyenne intérieure dépasse 23 °C, que dehors est plus frais d'au moins 2 °C, sans pluie et avec des rafales sous 30 km/h. Referme **seulement ce qu'elle a ouvert** à la pluie, au-delà de 40 km/h, quand dehors n'est plus plus frais (≥ dedans − 0,5 °C), sous 21 °C dedans, en journée ou quand on éteint l'interrupteur. Notifications à l'ouverture et à la fermeture.

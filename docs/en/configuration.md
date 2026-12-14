@@ -81,8 +81,12 @@ Settings → Devices & services → Airing → **Configure**: outdoor and presen
 | Cool: outdoor cooler by at least | 2 °C |
 | Dry: relative humidity from | 60 % |
 | Dry: humidity excess from | 2 g/m³ |
-| Close: excess below / outdoor below | 1 g/m³ / 18 °C |
+| Close: excess below | 1 g/m³ |
+| Cold outside below | 18 °C |
 | Close: open for at least | 5 min |
+| Close: humidity drop under (in 10 min) | 0.2 g/m³ |
+| Close: room cooled by (below the cooling threshold) | 2 °C, so 23 °C |
+| Minimum comfort temperature | 18 °C |
 | Delay before an opportunity / before ending it | 15 min / 5 min |
 | Missed opportunity from | 15 min |
 | Useful opening: drop of | 0.5 g/m³ |
@@ -124,7 +128,14 @@ Turn it on with the **Night cooling** switch (off by default).
 - Conditions must hold 15 min, with everything closed, outside the night and the rain, for the opportunity to start. It ends 5 min after they are gone, immediately at night, in the rain or when the room is opened (then it is "seized").
 - The **proposal** groups all rooms with an opportunity and is sent to the people at home. Up to 3 rooms, one **Ok** button per room; from 4 rooms, a single **Ok** for all. **Ok** silences that room until its opportunity ends.
 - Nobody at home: nothing is sent; the proposal goes out 10 min after someone comes home.
-- **You can close**: an open room with an excess below 1 g/m³ while it is below 18 °C outside, open for 5 min (or when it rains).
+- **You can close** follows the reason the window was opened for, in every season, after 5 min open:
+  - **opened to dry**: excess below 1 g/m³ (whatever the outdoor temperature), relative humidity back 5 points under the drying threshold (55 %), or absolute humidity that dropped less than 0.2 g/m³ in 10 min;
+  - **opened to cool**: room below 23 °C (cooling threshold − 2 °C), outdoor no longer cooler (≥ indoor − 0.5 °C, the night cooling setting), or temperature that dropped less than 0.2 °C in 10 min;
+  - opened for **both**: when both are done;
+  - **opened without an opportunity**: excess below 1 g/m³, or, when it is below 18 °C outside, a room that lost more than 2 °C since the opening or fell under 18 °C;
+  - **always** when it rains.
+
+  The notification says why ("air dried: 7.1 g/m³ vs 6.8 outside", "room cooled to 22.8 °C", "warmer outside than inside"), and so does the `close_reason` attribute of the Advice sensor. Once given, the advice stays until the window is closed (rain aside).
 - Every day at 04:00, the notifications of the day before are removed everywhere.
 - **People per room**: each person receives the rooms they are allowed for, in a single notification. Up to 3 rooms one **Ok** per room, from 4 rooms a single **Ok**. With motorized windows, **Open** buttons are added; phones show at most 3 buttons, so the Open buttons are grouped first ("Open" for all), then the Ok buttons.
 - **Night cooling** (switch on), outside the day: opens the windows that are closed when the average indoor temperature is above 23 °C, outdoor is cooler by at least 2 °C, it does not rain and gusts stay below 30 km/h. Closes **only what it opened** in the rain, above 40 km/h, when outdoor is no longer cooler (≥ indoor − 0.5 °C), below 21 °C indoors, at daytime or when the switch is turned off. Notifications on opening and closing.

@@ -7,7 +7,7 @@
 | Entity | Type | Notes |
 |---|---|---|
 | Airing opportunity | `binary_sensor` | Attributes: `reasons` (`dry`, `cool`), `reason_text` ("dry (8.9 g/m³ vs 5.1 outside)"), `since`, `acknowledged` (Ok pressed). |
-| Advice | `sensor` (enum) | `open_to_dry`, `open_to_cool`, `close`, `nothing`; `unknown` when the sensors are unavailable. |
+| Advice | `sensor` (enum) | `open_to_dry`, `open_to_cool`, `close`, `nothing`; `unknown` when the sensors are unavailable. Attribute `close_reason` with `close`: `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`. |
 | Open | `binary_sensor` (window) | One of the room's openings is open. Attribute `since`. |
 | Absolute humidity | `sensor`, g/m³ | Computed (Magnus formula) or from your sensors. |
 | Humidity excess | `sensor`, g/m³ | Indoor − outdoor absolute humidity. |

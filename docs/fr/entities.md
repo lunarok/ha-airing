@@ -7,7 +7,7 @@
 | Entité | Type | Remarques |
 |---|---|---|
 | Occasion d'aérer | `binary_sensor` | Attributs : `reasons` (`dry`, `cool`), `reason_text` (« assécher (8,9 g/m³ contre 5,1 dehors) »), `since`, `acknowledged` (Ok appuyé). |
-| Conseil | `sensor` (énuméré) | `open_to_dry`, `open_to_cool`, `close`, `nothing` (traduits) ; `inconnu` quand les capteurs sont indisponibles. |
+| Conseil | `sensor` (énuméré) | `open_to_dry`, `open_to_cool`, `close`, `nothing` (traduits) ; `inconnu` quand les capteurs sont indisponibles. Attribut `close_reason` avec `close` : `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`. |
 | Ouvert | `binary_sensor` (fenêtre) | Un des ouvrants de la pièce est ouvert. Attribut `since`. |
 | Humidité absolue | `sensor`, g/m³ | Calculée (formule de Magnus) ou lue sur vos capteurs. |
 | Excès d'humidité | `sensor`, g/m³ | Humidité absolue intérieure − extérieure. |

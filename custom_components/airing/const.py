@@ -47,6 +47,9 @@ CONF_DRY_EXCESS_MIN: Final = "dry_excess_min"
 CONF_CLOSE_EXCESS_MAX: Final = "close_excess_max"
 CONF_CLOSE_OUTDOOR_MAX: Final = "close_outdoor_max"
 CONF_CLOSE_MIN_OPEN: Final = "close_min_open"
+CONF_CLOSE_PLATEAU: Final = "close_plateau"
+CONF_CLOSE_COOL_MARGIN: Final = "close_cool_margin"
+CONF_COMFORT_MIN: Final = "comfort_min"
 CONF_DELAY_ON: Final = "delay_on"
 CONF_DELAY_OFF: Final = "delay_off"
 CONF_MISSED_MIN_DURATION: Final = "missed_min_duration"
@@ -81,6 +84,9 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_CLOSE_EXCESS_MAX: 1.0,
     CONF_CLOSE_OUTDOOR_MAX: 18.0,
     CONF_CLOSE_MIN_OPEN: 5,
+    CONF_CLOSE_PLATEAU: 0.2,
+    CONF_CLOSE_COOL_MARGIN: 2.0,
+    CONF_COMFORT_MIN: 18.0,
     CONF_DELAY_ON: 15,
     CONF_DELAY_OFF: 5,
     CONF_MISSED_MIN_DURATION: 15,
@@ -126,6 +132,26 @@ ADVICE_OPEN_TO_COOL: Final = "open_to_cool"
 ADVICE_OPEN_TO_DRY: Final = "open_to_dry"
 ADVICE_CLOSE: Final = "close"
 ADVICE_NOTHING: Final = "nothing"
+# Why the room can be closed (attribute close_reason of the advice sensor)
+CLOSE_REASON_RAIN: Final = "rain"
+CLOSE_REASON_DRIED: Final = "dried"
+CLOSE_REASON_HUMIDITY_BACK: Final = "humidity_back"
+CLOSE_REASON_DRY_PLATEAU: Final = "dry_plateau"
+CLOSE_REASON_COOLED: Final = "cooled"
+CLOSE_REASON_OUTDOOR_WARMER: Final = "outdoor_warmer"
+CLOSE_REASON_COOL_PLATEAU: Final = "cool_plateau"
+CLOSE_REASON_ROOM_COLD: Final = "room_cold"
+CLOSE_REASONS: Final = [
+    CLOSE_REASON_RAIN,
+    CLOSE_REASON_DRIED,
+    CLOSE_REASON_HUMIDITY_BACK,
+    CLOSE_REASON_DRY_PLATEAU,
+    CLOSE_REASON_COOLED,
+    CLOSE_REASON_OUTDOOR_WARMER,
+    CLOSE_REASON_COOL_PLATEAU,
+    CLOSE_REASON_ROOM_COLD,
+]
+
 ADVICE_OPTIONS: Final = [
     ADVICE_OPEN_TO_COOL,
     ADVICE_OPEN_TO_DRY,

@@ -162,3 +162,182 @@ def test_cool_advice_and_unknown() -> None:
     assert tracker.advice == ADVICE_OPEN_TO_COOL
     run(tracker, 16, RoomReadings())
     assert tracker.advice is None
+
+
+SUMMER = OutdoorReadings(temperature=25, humidity=45, absolute_humidity=10.4)
+
+
+def open_for(tracker: RoomTracker, reasons_room: RoomReadings, outdoor) -> None:
+    """Seize an opportunity: active at minute 15, opened at minute 20."""
+    run(tracker, 0, reasons_room, outdoor=outdoor)
+    run(tracker, 15, reasons_room, outdoor=outdoor)
+    assert tracker.active
+    run(
+        tracker,
+        20,
+        RoomReadings(
+            reasons_room.temperature,
+            reasons_room.humidity,
+            reasons_room.absolute_humidity,
+            is_open=True,
+        ),
+        outdoor=outdoor,
+    )
+    assert tracker.opening["reasons"]
+
+
+def test_close_after_drying_in_summer() -> None:
+    """Before 0.2.1 a warm day blocked the advice: only rain gave it."""
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(24, 70, 15.2), SUMMER)
+    assert tracker.opening["reasons"] == [REASON_DRY]
+    run(tracker, 26, RoomReadings(24, 58, 12.6, is_open=True), outdoor=SUMMER)
+    assert tracker.advice != ADVICE_CLOSE
+    run(tracker, 27, RoomReadings(24, 50, 11.0, is_open=True), outdoor=SUMMER)
+    assert tracker.advice == ADVICE_CLOSE
+    assert tracker.close_reason == "dried"
+
+
+def test_close_when_humidity_back_under_threshold() -> None:
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(24, 70, 15.2), SUMMER)
+    run(tracker, 26, RoomReadings(24, 54, 11.8, is_open=True), outdoor=SUMMER)
+    assert tracker.close_reason == "humidity_back"
+
+
+def test_close_on_drying_plateau() -> None:
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(24, 70, 15.2), SUMMER)
+    run(tracker, 25, RoomReadings(24, 66, 14.3, is_open=True), outdoor=SUMMER)
+    # Still dropping fast: no advice
+    run(tracker, 30, RoomReadings(24, 64, 13.8, is_open=True), outdoor=SUMMER)
+    assert tracker.advice != ADVICE_CLOSE
+    # 10 min after minute 25: only 0.1 g/m³ less
+    run(tracker, 35, RoomReadings(24, 65, 14.2, is_open=True), outdoor=SUMMER)
+    assert tracker.close_reason == "dry_plateau"
+    # The advice stays until the window is closed
+    run(tracker, 36, RoomReadings(24, 66, 14.6, is_open=True), outdoor=SUMMER)
+    assert tracker.advice == ADVICE_CLOSE
+    run(tracker, 40, RoomReadings(24, 66, 14.6, is_open=False), outdoor=SUMMER)
+    assert tracker.close_reason is None
+
+
+def test_close_after_cooling() -> None:
+    evening = OutdoorReadings(temperature=20, humidity=60, absolute_humidity=10.4)
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(27, 45, 11.6), evening)
+    assert tracker.opening["reasons"] == [REASON_COOL]
+    run(tracker, 26, RoomReadings(24, 50, 10.9, is_open=True), outdoor=evening)
+    assert tracker.advice != ADVICE_CLOSE
+    run(tracker, 27, RoomReadings(22.8, 52, 10.6, is_open=True), outdoor=evening)
+    assert tracker.close_reason == "cooled"
+
+
+def test_close_when_outdoor_no_longer_cooler() -> None:
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(
+        tracker,
+        RoomReadings(27, 45, 11.6),
+        OutdoorReadings(temperature=22, absolute_humidity=10.4),
+    )
+    run(
+        tracker,
+        26,
+        RoomReadings(25.5, 48, 11.2, is_open=True),
+        outdoor=OutdoorReadings(temperature=25.2, absolute_humidity=10.4),
+    )
+    assert tracker.close_reason == "outdoor_warmer"
+
+
+def test_close_on_cooling_plateau() -> None:
+    out = OutdoorReadings(temperature=20, absolute_humidity=10.4)
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(27, 45, 11.6), out)
+    run(tracker, 25, RoomReadings(25.5, 48, 11.2, is_open=True), outdoor=out)
+    run(tracker, 30, RoomReadings(25.0, 48, 11.2, is_open=True), outdoor=out)
+    assert tracker.advice != ADVICE_CLOSE
+    run(tracker, 35, RoomReadings(25.4, 48, 11.2, is_open=True), outdoor=out)
+    assert tracker.close_reason == "cool_plateau"
+
+
+def test_both_reasons_close_when_both_done() -> None:
+    out = OutdoorReadings(temperature=18, humidity=60, absolute_humidity=9.2)
+    tracker = RoomTracker("r", "Bedroom")
+    open_for(tracker, RoomReadings(27, 70, 18.0), out)
+    assert sorted(tracker.opening["reasons"]) == [REASON_COOL, REASON_DRY]
+    # Dry, still warm and cooling fast: keep open
+    run(tracker, 26, RoomReadings(25.5, 45, 10.0, is_open=True), outdoor=out)
+    assert tracker.advice != ADVICE_CLOSE
+    run(tracker, 28, RoomReadings(22.5, 52, 10.0, is_open=True), outdoor=out)
+    assert tracker.advice == ADVICE_CLOSE
+
+
+def test_unplanned_opening_room_gets_cold() -> None:
+    cold = OutdoorReadings(temperature=2, humidity=90, absolute_humidity=5.0)
+    tracker = RoomTracker("r", "Bedroom")
+    # Already dry, no opportunity
+    room = RoomReadings(21, 30, 5.5)
+    run(tracker, 0, room, outdoor=cold)
+    run(tracker, 1, RoomReadings(21, 30, 5.5, is_open=True), outdoor=cold)
+    # Excess 0.5 < 1: air renewed, whatever the temperature outside
+    run(tracker, 6, RoomReadings(20, 31, 5.5, is_open=True), outdoor=cold)
+    assert tracker.close_reason == "dried"
+
+    tracker = RoomTracker("r", "Bedroom")
+    damp = RoomReadings(21, 45, 8.3)
+    run(tracker, 0, damp, outdoor=cold)
+    run(tracker, 1, RoomReadings(21, 45, 8.3, is_open=True), outdoor=cold)
+    run(tracker, 6, RoomReadings(19.5, 48, 8.0, is_open=True), outdoor=cold)
+    assert tracker.advice != ADVICE_CLOSE
+    # More than 2 °C lost since the opening
+    run(tracker, 8, RoomReadings(18.9, 49, 8.0, is_open=True), outdoor=cold)
+    assert tracker.close_reason == "room_cold"
+
+
+def test_unplanned_opening_warm_outside_no_cold_rule() -> None:
+    warm = OutdoorReadings(temperature=22, humidity=40, absolute_humidity=7.8)
+    tracker = RoomTracker("r", "Bedroom")
+    run(tracker, 0, RoomReadings(21, 60, 11.0), outdoor=warm)
+    run(tracker, 1, RoomReadings(21, 60, 11.0, is_open=True), outdoor=warm)
+    run(tracker, 10, RoomReadings(17.5, 60, 9.5, is_open=True), outdoor=warm)
+    assert tracker.advice != ADVICE_CLOSE
+
+
+def test_rain_advice_is_not_sticky() -> None:
+    tracker = RoomTracker("r", "Bedroom")
+    run(tracker, 0, dry_room())
+    run(tracker, 1, RoomReadings(21, 45, 9.0, is_open=True))
+    run(
+        tracker,
+        2,
+        RoomReadings(21, 45, 9.0, is_open=True),
+        outdoor=OutdoorReadings(10, 70, 6.6, raining=True),
+    )
+    assert tracker.close_reason == "rain"
+    run(tracker, 3, RoomReadings(21, 45, 9.0, is_open=True))
+    assert tracker.close_reason is None
+
+
+def test_close_reason_texts() -> None:
+    from custom_components.airing import texts
+
+    values = {
+        "temperature": 22.8,
+        "humidity": 54.0,
+        "absolute_humidity": 7.1,
+        "outdoor_temperature": 25.0,
+        "outdoor_absolute_humidity": 6.8,
+    }
+    assert (
+        texts.close_reason_text("fr", "dried", **values)
+        == "air asséché : 7,1 g/m³ contre 6,8 dehors"
+    )
+    assert texts.close_reason_text("en", "cooled", **values) == (
+        "room cooled to 22.8 °C"
+    )
+    assert texts.close_reason_text("fr", "outdoor_warmer", **values) == (
+        "dehors plus chaud que dedans : 25,0 °C contre 22,8 °C"
+    )
+    assert texts.close_reason_text("en", "humidity_back", **values) == (
+        "humidity back to 54 %"
+    )

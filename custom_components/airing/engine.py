@@ -17,11 +17,23 @@ from .const import (
     ADVICE_NOTHING,
     ADVICE_OPEN_TO_COOL,
     ADVICE_OPEN_TO_DRY,
+    CLOSE_REASON_COOL_PLATEAU,
+    CLOSE_REASON_COOLED,
+    CLOSE_REASON_DRIED,
+    CLOSE_REASON_DRY_PLATEAU,
+    CLOSE_REASON_HUMIDITY_BACK,
+    CLOSE_REASON_OUTDOOR_WARMER,
+    CLOSE_REASON_RAIN,
+    CLOSE_REASON_ROOM_COLD,
+    CONF_CLOSE_COOL_MARGIN,
     CONF_CLOSE_EXCESS_MAX,
     CONF_CLOSE_MIN_OPEN,
     CONF_CLOSE_OUTDOOR_MAX,
+    CONF_CLOSE_PLATEAU,
+    CONF_COMFORT_MIN,
     CONF_COOL_DELTA,
     CONF_COOL_INDOOR_MIN,
+    CONF_COOLING_CLOSE_DELTA,
     CONF_DELAY_OFF,
     CONF_DELAY_ON,
     CONF_DRY_EXCESS_MIN,
@@ -32,6 +44,12 @@ from .const import (
     REASON_COOL,
     REASON_DRY,
 )
+
+# Advice to close: fixed parts of the rules.
+CLOSE_HUMIDITY_MARGIN = 5.0  # % below the drying threshold
+PLATEAU_WINDOW = timedelta(minutes=10)
+COOL_PLATEAU = 0.2  # °C over PLATEAU_WINDOW
+ROOM_COLD_DROP = 2.0  # °C since the opening, when it is cold outside
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +63,10 @@ class Thresholds:
     close_excess_max: float = float(DEFAULTS[CONF_CLOSE_EXCESS_MAX])
     close_outdoor_max: float = float(DEFAULTS[CONF_CLOSE_OUTDOOR_MAX])
     close_min_open: timedelta = timedelta(minutes=float(DEFAULTS[CONF_CLOSE_MIN_OPEN]))
+    close_plateau: float = float(DEFAULTS[CONF_CLOSE_PLATEAU])
+    close_cool_margin: float = float(DEFAULTS[CONF_CLOSE_COOL_MARGIN])
+    comfort_min: float = float(DEFAULTS[CONF_COMFORT_MIN])
+    cooling_close_delta: float = float(DEFAULTS[CONF_COOLING_CLOSE_DELTA])
     delay_on: timedelta = timedelta(minutes=float(DEFAULTS[CONF_DELAY_ON]))
     delay_off: timedelta = timedelta(minutes=float(DEFAULTS[CONF_DELAY_OFF]))
     missed_min_duration: timedelta = timedelta(
@@ -70,6 +92,10 @@ class Thresholds:
             close_excess_max=num(CONF_CLOSE_EXCESS_MAX),
             close_outdoor_max=num(CONF_CLOSE_OUTDOOR_MAX),
             close_min_open=minutes(CONF_CLOSE_MIN_OPEN),
+            close_plateau=num(CONF_CLOSE_PLATEAU),
+            close_cool_margin=num(CONF_CLOSE_COOL_MARGIN),
+            comfort_min=num(CONF_COMFORT_MIN),
+            cooling_close_delta=num(CONF_COOLING_CLOSE_DELTA),
             delay_on=minutes(CONF_DELAY_ON),
             delay_off=minutes(CONF_DELAY_OFF),
             missed_min_duration=minutes(CONF_MISSED_MIN_DURATION),
@@ -164,6 +190,11 @@ class RoomTracker:
     opening: dict[str, Any] | None = None
     advice: str | None = None
     close_advised_at: datetime | None = None
+    close_reason: str | None = None
+    # (time, absolute humidity, temperature) while open, for the plateaus
+    samples: list[tuple[datetime, float | None, float | None]] = field(
+        default_factory=list
+    )
 
     @property
     def open_since(self) -> datetime | None:
@@ -219,6 +250,8 @@ class RoomTracker:
                 "tracked": tracked,
             }
             self.close_advised_at = None
+            self.close_reason = None
+            self.samples = []
         elif not readings.is_open and self.is_open:
             self.is_open = False
             if self.opening is not None:
@@ -227,6 +260,8 @@ class RoomTracker:
                     events.append(closed)
             self.opening = None
             self.close_advised_at = None
+            self.close_reason = None
+            self.samples = []
 
         # Opportunity
         blocked = night or outdoor.raining or not tracked
@@ -265,6 +300,8 @@ class RoomTracker:
             self.condition_since = None
 
         # Advice
+        if readings.is_open and self.opening is not None:
+            self._add_sample(now, readings)
         self.advice = self._advice(now, readings, outdoor, th)
         if self.advice == ADVICE_CLOSE and self.close_advised_at is None:
             self.close_advised_at = now
@@ -278,17 +315,11 @@ class RoomTracker:
         th: Thresholds,
     ) -> str | None:
         if readings.is_open:
-            since = self.open_since
-            long_enough = since is not None and now - since >= th.close_min_open
-            excess = readings.excess(outdoor)
-            done = (
-                excess is not None
-                and outdoor.temperature is not None
-                and excess < th.close_excess_max
-                and outdoor.temperature < th.close_outdoor_max
-            )
-            if outdoor.raining or (long_enough and done):
+            self.close_reason = self._close_reason(now, readings, outdoor, th)
+            if self.close_reason is not None:
                 return ADVICE_CLOSE
+        else:
+            self.close_reason = None
         if not readings.known:
             return None
         if self.active:
@@ -296,6 +327,127 @@ class RoomTracker:
                 return ADVICE_OPEN_TO_DRY
             return ADVICE_OPEN_TO_COOL
         return ADVICE_NOTHING
+
+    def _add_sample(self, now: datetime, readings: RoomReadings) -> None:
+        self.samples.append((now, readings.absolute_humidity, readings.temperature))
+        # Keep one sample older than the window, drop the ones before it.
+        limit = now - PLATEAU_WINDOW
+        while len(self.samples) > 1 and self.samples[1][0] <= limit:
+            self.samples.pop(0)
+
+    def _drop_over_window(self, now: datetime, index: int) -> float | None:
+        """Return how much a value dropped over the plateau window.
+
+        `index` 1 is the absolute humidity, 2 the temperature. None until the
+        room has been followed for a whole window.
+        """
+        if not self.samples or self.samples[0][0] > now - PLATEAU_WINDOW:
+            return None
+        before = self.samples[0][index]
+        after = self.samples[-1][index]
+        if before is None or after is None:
+            return None
+        return before - after
+
+    def _close_reason(
+        self,
+        now: datetime,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        """Return why the open room can be closed, or None.
+
+        The rule follows the reason the window was opened for: drying ends
+        when the air is dry, cooling when the room is cool or the outdoor air
+        no longer helps. Once given (rain aside), the advice stays until the
+        window is closed.
+        """
+        if outdoor.raining:
+            return CLOSE_REASON_RAIN
+        if self.close_reason not in (None, CLOSE_REASON_RAIN):
+            return self.close_reason
+        since = self.open_since
+        if since is None or now - since < th.close_min_open:
+            return None
+        reasons = list(self.opening.get("reasons", [])) if self.opening else []
+        if not reasons:
+            return self._unplanned_close_reason(readings, outdoor, th)
+        done: list[str] = []
+        for reason in reasons:
+            if reason == REASON_DRY:
+                why = self._dried(now, readings, outdoor, th)
+            else:
+                why = self._cooled(now, readings, outdoor, th)
+            if why is None:
+                return None
+            done.append(why)
+        return done[0]
+
+    def _dried(
+        self,
+        now: datetime,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        excess = readings.excess(outdoor)
+        if excess is not None and excess < th.close_excess_max:
+            return CLOSE_REASON_DRIED
+        if (
+            readings.humidity is not None
+            and readings.humidity < th.dry_humidity_min - CLOSE_HUMIDITY_MARGIN
+        ):
+            return CLOSE_REASON_HUMIDITY_BACK
+        drop = self._drop_over_window(now, 1)
+        if drop is not None and drop < th.close_plateau:
+            return CLOSE_REASON_DRY_PLATEAU
+        return None
+
+    def _cooled(
+        self,
+        now: datetime,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        temperature = readings.temperature
+        if temperature is None:
+            return None
+        if temperature < th.cool_indoor_min - th.close_cool_margin:
+            return CLOSE_REASON_COOLED
+        if (
+            outdoor.temperature is not None
+            and outdoor.temperature >= temperature - th.cooling_close_delta
+        ):
+            return CLOSE_REASON_OUTDOOR_WARMER
+        drop = self._drop_over_window(now, 2)
+        if drop is not None and drop < COOL_PLATEAU:
+            return CLOSE_REASON_COOL_PLATEAU
+        return None
+
+    def _unplanned_close_reason(
+        self,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        """Return why a window opened without an opportunity can be closed."""
+        excess = readings.excess(outdoor)
+        if excess is not None and excess < th.close_excess_max:
+            return CLOSE_REASON_DRIED
+        temperature = readings.temperature
+        if (
+            temperature is not None
+            and outdoor.temperature is not None
+            and outdoor.temperature < th.close_outdoor_max
+        ):
+            before = self.opening.get("temperature_before") if self.opening else None
+            if temperature < th.comfort_min or (
+                before is not None and before - temperature > ROOM_COLD_DROP
+            ):
+                return CLOSE_REASON_ROOM_COLD
+        return None
 
     def _end(
         self,
