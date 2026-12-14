@@ -1,5 +1,73 @@
 # Changelog
 
+## v0.3.0 (2026-12-14)
+
+### English
+
+#### New
+
+- **Automatic motorized windows, per room.** A room with motorized windows gets a second settings step, **Motorized windows**:
+  - mode **Notify** (Open button, as in 0.2, the default), **Automatic** (the room opens and closes them by itself) or **Off** (the room never moves them); also a **Window mode** select on the room device, applied at once;
+  - windows to drive, open position (slider), optional position to dry and to cool (the larger one with both reasons), reasons allowed (dry, cool), conditions that prevent opening (an alarm panel blocks unless disarmed, other entities when on, or the blocking states you give; unavailable blocks), also open at night to cool, notify automatic openings.
+  - Opens when the room's opportunity starts, without rain (house or room), gusts below `gust_open_max`, blocking condition or night, and only the windows that are closed.
+  - **Closes only what it opened**, at the first of: "you can close", maximum opening time, night, blocking condition, rain or wind, room no longer tracked, mode changed. Then 30 min without reopening.
+  - **Manual takeover**: a window moved more than 5 % away from the commanded position, or closed by hand, is let go. What was opened survives restarts. Nothing moves in the first 2 minutes.
+  - **Night cooling**: a window belongs to whoever opened it; the night cooling never closes nor lowers a window opened by a room, and a room never takes a window the night cooling opened. No "you can close" for windows the integration closes itself.
+  - Notifications: no proposal for an automatic room, an information instead ("🤖 Bedroom: Roof window opened to 40 % to dry (…)" with a **Close** button, then "🪟 … closed (air dried: …)"), one per room, replaced.
+  - New entities per room with motorized windows: **Window mode** (`select`), **Automatic opening** (`binary_sensor`: `windows`, `position`, `since`, `reasons`, `closes_at`, `last_close_reason`), **Time before closing** (`sensor`, min).
+  - Event `airing_windows_opened` gets `automatic` (and `reasons`); new event `airing_windows_closed` (`room`, `windows`, `reason`: `close_advice`, `max_duration`, `night`, `blocked`, `rain`, `wind`, `manual`, `disabled`). The journal marks automatic openings and the summary says "Including 2 automatic opening(s)".
+- **Rooms without a hygrometer.** Humidity sensors are optional: such a room can only be cooled (advice `open_to_cool`, `close`, `nothing`), its humidity and comfort entities are not created (removed when humidity is taken away), and an opening is useful when it lowered the temperature by `useful_temperature_drop` (0.5 °C, new threshold).
+- **Maximum opening time** per room (30 min, 10 min below the short airing threshold, `0` = no limit): "you can close (open for 30 min)" in every mode, and the limit of automatic openings. New close reason `too_long`.
+- **Rain sensors of a room** (for example a roof window's), added to the house rain for that room: no opportunity, its windows are closed.
+- **Notify even away from home** per room (before: implicit for rooms with motorized windows), useful for a utility room.
+- `airing.open_windows` takes an optional `position` (1–100 %).
+- Repairs when a blocking condition does not exist, or when an automatic room has no motorized window available. Diagnostics show each room's window mode, what it opened, who owns each window (room or night cooling) and the last close reason.
+- Daily counters are `total_increasing`, so the long-term statistics count them (useful openings per week…).
+- Documentation: rooms with temperature only, a full "room under the roof in automatic" example, "Night cooling or a room in automatic?".
+
+#### Fixes
+
+- The night cooling no longer gets a "you can close" for the room windows it opened.
+
+#### Breaking changes
+
+- None for existing rooms: the 1.1 → 1.2 migration sets them to **Notify** and keeps "notify even away" on for rooms with motorized windows; unique ids are unchanged.
+- New default: a window open longer than 30 min (10 min in the cold) gets a "you can close (open for N min)" reminder. Set the room's maximum opening time to 0 to keep the old behavior.
+- A **new** room with motorized windows is no longer notified away from home unless "Notify even away from home" is ticked.
+
+### Français
+
+#### Nouveautés
+
+- **Fenêtres motorisées automatiques, par pièce.** Une pièce à fenêtres motorisées a une seconde étape de réglages, **Fenêtres motorisées** :
+  - mode **Notification** (bouton Ouvrir, comme en 0.2, par défaut), **Automatique** (la pièce les ouvre et les referme seule) ou **Désactivé** (la pièce ne les commande jamais) ; aussi un sélecteur **Mode des fenêtres** sur l'appareil de la pièce, appliqué aussitôt ;
+  - fenêtres à piloter, position d'ouverture (curseur), position facultative pour assécher et pour rafraîchir (la plus grande avec les deux raisons), raisons autorisées (assécher, rafraîchir), conditions qui empêchent d'ouvrir (une alarme bloque sauf désarmée, les autres entités quand elles sont allumées, ou les états bloquants indiqués ; indisponible bloque), ouvrir aussi la nuit pour rafraîchir, prévenir des ouvertures automatiques.
+  - Ouvre quand l'occasion de la pièce commence, sans pluie (maison ou pièce), avec des rafales sous `gust_open_max`, sans condition bloquante ni nuit, et seulement les fenêtres fermées.
+  - **Ne referme que ce qu'elle a ouvert**, au premier de ces cas : « tu peux refermer », durée maximale, nuit, condition bloquante, pluie ou vent, suivi de la pièce coupé, mode changé. Puis 30 min sans rouvrir.
+  - **Reprise en main** : une fenêtre déplacée de plus de 5 % par rapport à la position commandée, ou refermée à la main, est laissée. Ce qui a été ouvert survit aux redémarrages. Rien ne bouge les 2 premières minutes.
+  - **Rafraîchissement de nuit** : une fenêtre appartient à celui qui l'a ouverte ; le rafraîchissement de nuit ne referme ni ne baisse une fenêtre ouverte par une pièce, et une pièce ne prend jamais une fenêtre ouverte par le rafraîchissement de nuit. Pas de « tu peux refermer » pour les fenêtres que l'intégration referme elle-même.
+  - Notifications : pas de proposition pour une pièce automatique, une information à la place (« 🤖 Chambre : Fenêtre de toit ouverte(s) à 40 % pour assécher (…) » avec un bouton **Fermer**, puis « 🪟 … refermée(s) (air asséché : …) »), une par pièce, remplacée.
+  - Nouvelles entités par pièce à fenêtres motorisées : **Mode des fenêtres** (`select`), **Ouverture automatique** (`binary_sensor` : `windows`, `position`, `since`, `reasons`, `closes_at`, `last_close_reason`), **Temps restant avant fermeture** (`sensor`, min).
+  - L'événement `airing_windows_opened` reçoit `automatic` (et `reasons`) ; nouvel événement `airing_windows_closed` (`room`, `windows`, `reason` : `close_advice`, `max_duration`, `night`, `blocked`, `rain`, `wind`, `manual`, `disabled`). Le journal marque les ouvertures automatiques et le bilan dit « Dont 2 ouverture(s) automatique(s) ».
+- **Pièces sans hygromètre.** Les capteurs d'humidité sont facultatifs : une telle pièce ne peut qu'être rafraîchie (conseil `open_to_cool`, `close`, `nothing`), ses entités d'humidité et de confort ne sont pas créées (retirées quand on enlève l'humidité), et une ouverture est utile si elle a baissé la température de `useful_temperature_drop` (0,5 °C, nouveau seuil).
+- **Durée maximale d'ouverture** par pièce (30 min, 10 min sous le seuil d'aération courte, `0` = pas de limite) : « tu peux refermer (ouverte depuis 30 min) » quel que soit le mode, et limite des ouvertures automatiques. Nouvelle raison de fermeture `too_long`.
+- **Capteurs de pluie d'une pièce** (par exemple celui d'une fenêtre de toit), ajoutés à la pluie de la maison pour cette pièce : pas d'occasion, ses fenêtres sont refermées.
+- **Prévenir même hors de la maison** par pièce (avant : implicite pour les pièces à fenêtres motorisées), utile pour une pièce technique.
+- `airing.open_windows` accepte une `position` facultative (1 à 100 %).
+- Réparations quand une condition bloquante n'existe pas, ou quand une pièce automatique n'a aucune fenêtre motorisée disponible. Les diagnostics montrent, par pièce, le mode des fenêtres, ce qu'elle a ouvert, à qui appartient chaque fenêtre (pièce ou rafraîchissement de nuit) et la dernière raison de fermeture.
+- Les compteurs du jour sont en `total_increasing` : les statistiques longues les comptent (ouvertures utiles par semaine…).
+- Documentation : pièces à température seule, exemple complet « pièce sous les toits en automatique », « Rafraîchissement de nuit ou pièce en automatique ? ».
+
+#### Corrections
+
+- Le rafraîchissement de nuit ne déclenche plus de « tu peux refermer » pour les fenêtres de pièce qu'il a ouvertes.
+
+#### Changements cassants
+
+- Aucun pour les pièces existantes : la migration 1.1 → 1.2 les met en **Notification** et garde « prévenir même hors de la maison » pour les pièces à fenêtres motorisées ; `unique_id` inchangés.
+- Nouveau comportement par défaut : une fenêtre ouverte plus de 30 min (10 min par temps froid) reçoit un rappel « tu peux refermer (ouverte depuis N min) ». Mettre la durée maximale de la pièce à 0 pour garder l'ancien comportement.
+- Une **nouvelle** pièce à fenêtres motorisées n'est plus prévenue hors de la maison sauf si « Prévenir même hors de la maison » est coché.
+
 ## v0.2.1 (2026-12-14)
 
 ### English
