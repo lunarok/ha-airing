@@ -1,6 +1,7 @@
 {
   "domain": "airing",
   "name": "Airing",
+  "after_dependencies": ["frontend", "http", "websocket_api"],
   "codeowners": ["@lunarok"],
   "config_flow": true,
   "dependencies": ["persistent_notification"],
@@ -10,5 +11,5 @@
   "issue_tracker": "https://github.com/lunarok/ha-airing/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

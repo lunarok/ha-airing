@@ -242,6 +242,9 @@ SERVICE_EVALUATE: Final = "evaluate"
 SERVICE_OPEN_WINDOWS: Final = "open_windows"
 SERVICE_CLOSE_WINDOWS: Final = "close_windows"
 
+# Dispatcher signal sent after each evaluation (Lovelace cards)
+SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"
+
 # Storage
 STORAGE_VERSION: Final = 1
 JOURNAL_MAX_ENTRIES: Final = 200

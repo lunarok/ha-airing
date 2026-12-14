@@ -16,6 +16,7 @@
 - Says when you **can close** again.
 - Several sensors per room: averaged, and the others take over when one fails.
 - Persistent journal, `airing.get_journal` action with a ready-to-read summary.
+- A **Lovelace card**, loaded automatically: one tile per room (advice, values, window mode, automatic opening and its closing time, Ok / Open / Close buttons), house banner and today's journal.
 - Configured entirely from the UI, in English and French.
 
 ## Installation
@@ -32,6 +33,7 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 - [Configuration](docs/en/configuration.md)
 - [Entities](docs/en/entities.md)
 - [Actions and events](docs/en/actions.md)
+- [Lovelace card](docs/en/card.md)
 - [Troubleshooting](docs/en/troubleshooting.md)
 - [FAQ](docs/en/faq.md)
 
@@ -43,7 +45,7 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 | 0.2 ✓ | Motorized windows ("Open" button), authorized people per room, all comfort values (heat index, comfort level…), forgotten windows, night cooling |
 | 0.2.1 ✓ | "You can close" in every season, following the reason of the opening; Home Assistant 2026.8+ device registry |
 | 0.3 ✓ | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room, maximum opening time reminder, "notify even away" per room |
-| 0.4 | Lovelace card |
+| 0.4 ✓ | Lovelace card: tiles per room with window mode, automatic opening and buttons, house banner, today's journal |
 | Later | CO2 as a reason to air, weather forecast for the best moment |
 
 ## License

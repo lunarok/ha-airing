@@ -25,6 +25,7 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -119,6 +120,7 @@ from .const import (
     NOTIFY_MODE_PERSISTENT,
     REASON_COOL,
     REASON_DRY,
+    SIGNAL_UPDATED,
     STARTUP_GRACE_SECONDS,
     SUBENTRY_ROOM,
     TAG_AUTO_PREFIX,
@@ -482,6 +484,10 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             self._number(entity_id, temperature=temperature) for entity_id in entity_ids
         )
 
+    def is_on(self, entity_id: str) -> bool | None:
+        """Return the on/open state of an entity, None when unknown."""
+        return self._is_on(entity_id)
+
     def _is_on(self, entity_id: str) -> bool | None:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in _INVALID:
@@ -684,6 +690,12 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
 
     # ------------------------------------------------------------ evaluation
 
+    @callback
+    def async_update_listeners(self) -> None:
+        """Update the entities, then the Lovelace cards."""
+        super().async_update_listeners()
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED)
+
     async def _async_update_data(self) -> None:
         """Periodic evaluation (timers of the debounce)."""
         await self.async_evaluate(notify_listeners=False)
@@ -853,7 +865,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             recipients.extend(room.persons)
         return list(dict.fromkeys(recipients))
 
-    def _pending_rooms(self) -> list[str]:
+    def pending_rooms(self) -> list[str]:
         """Active, tracked rooms not acknowledged with Ok, in config order."""
         return [
             room_id
@@ -907,7 +919,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         active = {room_id for room_id, t in self.trackers.items() if t.active}
         # An "Ok" lasts for the airing window: it ends with the opportunity.
         state.acknowledged &= active
-        pending = self._pending_rooms()
+        pending = self.pending_rooms()
         targets = self._targets(pending)
         await self._async_clear_people(TAG_PROPOSAL, state.proposal, targets)
         blocked = (
@@ -1106,7 +1118,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         if not action.startswith(ACTION_PREFIX):
             return
         state = self.notifications
-        pending = self._pending_rooms()
+        pending = self.pending_rooms()
         if action == ACTION_OK_ALL:
             state.acknowledged.update(pending)
         elif action == ACTION_OPEN_ALL:

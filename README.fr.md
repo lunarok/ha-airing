@@ -16,6 +16,7 @@
 - Dit quand on **peut refermer**.
 - Plusieurs capteurs par pièce : moyennés, et les autres prennent le relais si l'un tombe en panne.
 - Journal persistant, action `airing.get_journal` avec un bilan prêt à lire.
+- Une **carte Lovelace**, chargée automatiquement : une tuile par pièce (conseil, valeurs, mode des fenêtres, ouverture automatique et son heure de fermeture, boutons Ok / Ouvrir / Fermer), bandeau maison et journal du jour.
 - Entièrement configurée depuis l'interface, en français et en anglais.
 
 ## Installation
@@ -32,6 +33,7 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 - [Configuration](docs/fr/configuration.md)
 - [Entités](docs/fr/entities.md)
 - [Actions et événements](docs/fr/actions.md)
+- [Carte Lovelace](docs/fr/card.md)
 - [Dépannage](docs/fr/troubleshooting.md)
 - [FAQ](docs/fr/faq.md)
 
@@ -43,7 +45,7 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 | 0.2 ✓ | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
 | 0.2.1 ✓ | « Tu peux refermer » en toute saison, selon la raison de l'ouverture ; registre des appareils de Home Assistant 2026.8+ |
 | 0.3 ✓ | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce, rappel de durée maximale d'ouverture, « prévenir même absent » par pièce |
-| 0.4 | Carte Lovelace |
+| 0.4 ✓ | Carte Lovelace : tuiles par pièce avec mode des fenêtres, ouverture automatique et boutons, bandeau maison, journal du jour |
 | Plus tard | Le CO2 comme raison d'aérer, la prévision météo pour le meilleur moment |
 
 ## Licence
