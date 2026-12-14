@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.0.0 (2026-12-14)
+
+### English
+
+#### New
+
+- **Airing 1.0.0**: first stable release (CO2 support shipped in 0.5.0).
+- **Stale air at night, in automatic mode**: a room in automatic mode with "Also open at night" and "Renew the air" ticked now also opens for CO2 at night, **without any notification** (neither the opening nor the closing). Rooms in Notify mode still never propose at night. The rain and wind safety still applies.
+- The "Also open at night" setting is renamed "Also open at night (cool, renew the air)".
+
+#### Fixes
+
+- None.
+
+#### Breaking changes
+
+- None. Rooms without CO2, or without "Renew the air" ticked, behave as in 0.5.0.
+
+### Français
+
+#### Nouveautés
+
+- **Airing 1.0.0** : première version stable (le CO2 est arrivé en 0.5.0).
+- **Air confiné la nuit, en mode automatique** : une pièce en mode automatique avec « Ouvrir aussi la nuit » et « Renouveler l'air » cochés ouvre aussi pour le CO2 la nuit, **sans aucune notification** (ni à l'ouverture ni à la fermeture). Les pièces en mode Notification ne proposent toujours rien la nuit. La sécurité pluie et vent s'applique toujours.
+- Le réglage « Ouvrir aussi la nuit » devient « Ouvrir aussi la nuit (rafraîchir, renouveler l'air) ».
+
+#### Corrections
+
+- Aucune.
+
+#### Changements cassants
+
+- Aucun. Les pièces sans CO2, ou sans « Renouveler l'air » coché, se comportent comme en 0.5.0.
+
 ## v0.5.0 (2026-12-14)
 
 ### English
