@@ -372,7 +372,7 @@
             "auto_reasons": "Ouvrir automatiquement pour",
             "blockers": "Conditions qui empêchent d'ouvrir",
             "blocker_states": "États bloquants (facultatif)",
-            "open_at_night": "Ouvrir aussi la nuit pour rafraîchir",
+            "open_at_night": "Ouvrir aussi la nuit (rafraîchir, renouveler l'air)",
             "notify_automatic": "Prévenir des ouvertures automatiques"
           },
           "data_description": {
@@ -384,7 +384,7 @@
             "auto_reasons": "Les raisons pour lesquelles la pièce peut ouvrir seule.",
             "blockers": "Par exemple une alarme ou un input_boolean « absence ». Tant que l'une bloque, rien ne s'ouvre, et ce que la pièce a ouvert est refermé.",
             "blocker_states": "États qui bloquent, pour toutes les conditions ci-dessus. Vide : une alarme bloque sauf si elle est désarmée, les autres entités bloquent quand elles sont allumées. Une entité indisponible bloque toujours.",
-            "open_at_night": "Permet à la pièce de rafraîchir seule la nuit. Sinon la nuit referme ce qu'elle a ouvert (le rafraîchissement de nuit peut prendre le relais).",
+            "open_at_night": "Permet à la pièce de rafraîchir seule la nuit, et de renouveler un air confiné (CO2) quand « Renouveler l'air » est coché plus haut, sans aucune notification pour le CO2. Sinon la nuit referme ce qu'elle a ouvert (le rafraîchissement de nuit peut prendre le relais).",
             "notify_automatic": "Une notification à l'ouverture (avec un bouton Fermer) et à la fermeture, avec la raison."
           }
         }

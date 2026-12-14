@@ -78,12 +78,12 @@ Without a humidity sensor, a room can **only be cooled**: no drying opportunity,
 
 A room with **CO2 sensors** (`sensor` with the `carbon_dioxide` device class, in ppm) gets a third reason to air, **renew the air** (`co2`). With several sensors, the **highest** value counts: the room is as stale as its worst spot. A room without CO2 sensor behaves exactly as before.
 
-- **Opportunity** when CO2 reaches 1000 ppm (threshold "Renew the air: CO2 from"), **whatever the outdoor humidity or temperature**: stale air is worth renewing even when it is humid or warm outside. Rain, night, the delays, Ok and the people of the room apply as for the other reasons. In the cold, the proposal says "5 to 10 min" and the maximum opening time in the cold (10 min) applies.
+- **Opportunity** when CO2 reaches 1000 ppm (threshold "Renew the air: CO2 from"), **whatever the outdoor humidity or temperature**: stale air is worth renewing even when it is humid or warm outside. Rain, night (see automatic mode below), the delays, Ok and the people of the room apply as for the other reasons. In the cold, the proposal says "5 to 10 min" and the maximum opening time in the cold (10 min) applies.
 - **Advice** `open_to_ventilate` ("Open to renew the air"); drying wins when both apply.
 - **You can close** when CO2 falls below 800 ppm (`co2_low`), when it no longer drops (less than 30 ppm in 10 min, `co2_plateau`), when the room gets cold while it is cold outside (`room_cold`), or after the maximum opening time.
 - An opening is also **useful** when it lowered CO2 by 200 ppm. The journal of these rooms adds `co2_before`, `co2_after` and `co2_drop`, and the summary shows "CO2 1450 → 720 ppm" for an airing for stale air.
 - A **CO2** sensor (ppm, highest value) is created on the room device.
-- **Automatic mode**: "Renew the air" can be ticked in "Open automatically to" (at the open position). It is not ticked for you on a room that was already automatic. A room never opens at night for CO2, and the rain and wind safety still close the windows.
+- **Automatic mode**: "Renew the air" can be ticked in "Open automatically to" (at the open position). It is not ticked for you on a room that was already automatic. At night, the room renews stale air only in automatic mode with "Also open at night" ticked, **without any notification** (neither the opening nor the closing); a room in Notify mode never proposes at night. The rain and wind safety still close the windows.
 
 ### Motorized windows of a room
 
@@ -97,12 +97,12 @@ When a room has motorized windows (`cover`), a second step sets how it uses them
 | Position to dry / to cool | Optional, one position per reason (for example 100 % to dry, 30 % to cool). With both reasons, the larger one. | open position |
 | Open automatically to | Dry, cool, renew the air (rooms with CO2). | dry and cool |
 | Conditions that prevent opening | Entities that forbid opening: an alarm panel blocks unless `disarmed`, other entities block when `on`, or in the **blocking states** you give. Unavailable or missing: blocks. While one blocks, what the room opened is closed. | none |
-| Also open at night to cool | Otherwise the night closes what the room opened. | no |
+| Also open at night (cool, renew the air) | Cooling, and stale air (CO2, when "Renew the air" is ticked) at night, silently for CO2. Otherwise the night closes what the room opened. | no |
 | Notify automatic openings | A notification when it opens (with a **Close** button) and when it closes, with the reason. | yes |
 
 **Automatic mode**, step by step:
 
-- **Opening** when the room's opportunity starts (after the 15 min delay), for an allowed reason, without a blocking condition, without rain (house or room), with gusts below 30 km/h (with a gust sensor), outside the night (unless "also open at night" for cooling), and only the windows that are closed. Nothing moves in the 2 minutes after Home Assistant starts.
+- **Opening** when the room's opportunity starts (after the 15 min delay), for an allowed reason, without a blocking condition, without rain (house or room), with gusts below 30 km/h (with a gust sensor), outside the night (unless "also open at night", for cooling or CO2), and only the windows that are closed. Nothing moves in the 2 minutes after Home Assistant starts.
 - **It closes only what it opened**, at the first of: "you can close" (air renewed, room cooled…), maximum opening time, night, blocking condition, rain or strong wind (the safety), room no longer tracked, mode changed to Notify or Off. Then it does not open again for 30 min.
 - **Taken over by hand**: a window moved away from the commanded position (more than 5 %) or closed by hand is no longer managed until its next opening. A window that does not get there within 10 min is given up.
 - What it opened survives a restart. No "you can close" for what it closes itself, and no proposal for the room: an information instead ("🤖 Bedroom: Roof window opened to 40 % to dry (…)" with **Close**, then "🪟 Bedroom: Roof window closed (air dried: …)"), one notification per room, replaced.

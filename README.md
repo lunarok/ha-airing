@@ -46,7 +46,7 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 | 0.2.1 ✓ | "You can close" in every season, following the reason of the opening; Home Assistant 2026.8+ device registry |
 | 0.3 ✓ | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room, maximum opening time reminder, "notify even away" per room |
 | 0.4 ✓ | Lovelace card: tiles per room with window mode, automatic opening and buttons, house banner, today's journal |
-| 0.5 ✓ | Optional CO2 sensors per room: "renew the air" opportunity, "you can close" when CO2 is back down, automatic mode, journal, card |
+| 1.0 ✓ | Optional CO2 sensors per room: "renew the air" opportunity, "you can close" when CO2 is back down, automatic mode, journal, card |
 | Later | Weather forecast for the best moment |
 
 ## License

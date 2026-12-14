@@ -151,7 +151,7 @@ CONF_TEMPERATURE: Final = "temperature"
 CONF_HUMIDITY: Final = "humidity"
 CONF_ABSOLUTE_HUMIDITY: Final = "absolute_humidity"
 CONF_OPENINGS: Final = "openings"
-# Room CO2 sensors (optional, 0.5): the highest value counts.
+# Room CO2 sensors (optional, 1.0): the highest value counts.
 CONF_CO2: Final = "co2"
 # Room CONF_PERSONS: authorized people of the room (empty: the global ones)
 
