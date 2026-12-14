@@ -1,5 +1,55 @@
 # Changelog
 
+## v0.2.0 (2026-12-14)
+
+### English
+
+#### New
+
+- **Motorized windows**: a `cover` among a room's openings gets an **Open** button on the proposal and a **Close** button on "you can close". Open position per room (default 100 %). New actions `airing.open_windows` and `airing.close_windows`. Windows are never opened in the rain or strong wind.
+- **People per room**: each room can have its own people (empty: the people of the settings), for example the living room for the whole family and a bedroom for its occupant. Each person gets one notification with their own rooms. People of a room with motorized windows are notified even away from home, to open or close from their phone.
+- **Buttons**: one Ok per room up to 3 rooms, a single Ok from 4 rooms. Open buttons are added; as phones show 3 buttons at most, Open buttons are grouped first ("Open" for all), then Ok buttons.
+- **Comfort values**: every value of the Thermal Comfort integration, per room and outdoors: dew point perception, frost point, frost risk, heat index, humidex and its perception (enabled), relative strain, summer and winter Scharlau, summer simmer, wet-bulb temperature, Thom's discomfort, humidity ratio, enthalpy, vapor pressure deficit (disabled by default).
+- **Forgotten windows**: alert when a window is open in the rain (at once, or 2 min after opening it in the rain) or in the cold (30 min below 15 °C), reminder every hour, removed once closed. Room contact sensors plus "Other windows". `Forgotten windows` binary sensor.
+- **Night cooling**: outside the day, opens the cooling windows to 25 % when the average indoor temperature is above 23 °C and outdoor cooler by 2 °C, without rain, gusts below 30 km/h. Closes only what it opened (rain, gusts above 40 km/h, outdoor no longer cooler, below 21 °C, daytime, switch off). Notifications on opening and closing. `Night cooling` switch (off by default), `Night cooling running` binary sensor, indoor average sensor. Remembered across restarts.
+- **Rain and wind safety**: every open motorized window is closed in the rain or above 40 km/h, even one opened by hand; a window that does not close is not commanded again for 10 minutes. Nothing moves in the first 2 minutes after start.
+- Wind gust sensors (km/h, m/s, mph, knots); day as a time range (08:00–20:00) or entity values.
+- Events `airing_windows_opened`, `airing_window_forgotten`, `airing_night_cooling_opened`, `airing_night_cooling_closed`, `airing_safety_closed`.
+
+#### Fixes
+
+- A person who leaves home no longer keeps a proposal they can no longer act on.
+- Diagnostics also redact the people of each room.
+
+#### Breaking changes
+
+- Notifications are sent per person: with an action (script), it is called once per group of people receiving the same rooms, with their `recipients`.
+- A room whose openings include a `cover` now notifies its people even when they are away.
+
+### Français
+
+#### Nouveautés
+
+- **Fenêtres motorisées** : une `cover` parmi les ouvrants d'une pièce ajoute un bouton **Ouvrir** à la proposition et un bouton **Fermer** à « tu peux refermer ». Position d'ouverture par pièce (100 % par défaut). Nouvelles actions `airing.open_windows` et `airing.close_windows`. Jamais d'ouverture sous la pluie ni par vent fort.
+- **Personnes par pièce** : chaque pièce peut avoir ses propres personnes (vide : celles des réglages), par exemple le salon pour toute la famille et une chambre pour son occupant. Chacun reçoit une notification avec ses pièces. Les personnes d'une pièce à fenêtres motorisées sont prévenues même absentes, pour ouvrir ou fermer depuis leur téléphone.
+- **Boutons** : un Ok par pièce jusqu'à 3 pièces, un seul Ok à partir de 4. Des boutons Ouvrir s'ajoutent ; un téléphone affichant au plus 3 boutons, les boutons Ouvrir sont d'abord regroupés (« Ouvrir » pour toutes), puis les boutons Ok.
+- **Valeurs de confort** : toutes les valeurs de l'intégration Thermal Comfort, par pièce et dehors : ressenti du point de rosée, point de givre, risque de gel, indice de chaleur, humidex et son ressenti (activées), contrainte relative, Scharlau d'été et d'hiver, Summer Simmer, température humide, inconfort de Thom, rapport de mélange, enthalpie, déficit de pression de vapeur (désactivées par défaut).
+- **Fenêtres oubliées** : alerte quand une fenêtre est ouverte sous la pluie (tout de suite, ou 2 min après l'avoir ouverte sous la pluie) ou dans le froid (30 min sous 15 °C), rappel toutes les heures, retirée une fois refermée. Capteurs d'ouverture des pièces plus « Autres fenêtres ». Capteur binaire `Fenêtres oubliées`.
+- **Rafraîchissement de nuit** : hors journée, ouvre les fenêtres choisies à 25 % quand la moyenne intérieure dépasse 23 °C et que dehors est plus frais de 2 °C, sans pluie, rafales sous 30 km/h. Ne referme que ce qu'il a ouvert (pluie, rafales au-delà de 40 km/h, dehors plus assez frais, sous 21 °C, journée, interrupteur éteint). Notifications à l'ouverture et à la fermeture. Interrupteur `Rafraîchissement de nuit` (éteint par défaut), capteur binaire `en cours`, capteur de moyenne intérieure. Conservé après un redémarrage.
+- **Sécurité pluie et vent** : toute fenêtre motorisée ouverte est refermée sous la pluie ou au-delà de 40 km/h, même ouverte à la main ; une fenêtre qui ne se ferme pas n'est pas recommandée pendant 10 minutes. Rien ne bouge pendant les 2 premières minutes après le démarrage.
+- Capteurs de rafales (km/h, m/s, mph, nœuds) ; journée en plage horaire (08:00–20:00) ou valeurs d'entité.
+- Événements `airing_windows_opened`, `airing_window_forgotten`, `airing_night_cooling_opened`, `airing_night_cooling_closed`, `airing_safety_closed`.
+
+#### Corrections
+
+- Une personne qui quitte la maison ne garde plus une proposition dont elle ne peut rien faire.
+- Les diagnostics masquent aussi les personnes de chaque pièce.
+
+#### Changements cassants
+
+- Les notifications partent par personne : avec une action (script), elle est appelée une fois par groupe de personnes recevant les mêmes pièces, avec leurs `recipients`.
+- Une pièce dont les ouvrants comptent une `cover` prévient désormais ses personnes même absentes.
+
 ## v0.1.1 (2026-12-14)
 
 ### English
