@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.1.1 (2026-12-14)
+
+### English
+
+#### New
+
+- None.
+
+#### Fixes
+
+- Release notes stop at a horizontal rule (`---`): a footer appended to the PR description no longer reaches the GitHub release or `CHANGELOG.md`.
+- `CHANGELOG.md`: release headings are nested under the version heading; the v0.1.0 entry is cleaned.
+
+#### Breaking changes
+
+- None.
+
+### Français
+
+#### Nouveautés
+
+- Aucune.
+
+#### Corrections
+
+- Les notes de version s'arrêtent à une ligne horizontale (`---`) : un pied de page ajouté à la description de la PR n'atteint plus la release GitHub ni le `CHANGELOG.md`.
+- `CHANGELOG.md` : les titres de la release sont imbriqués sous celui de la version ; l'entrée v0.1.0 est nettoyée.
+
+#### Changements cassants
+
+- Aucun.
+
 ## v0.1.0 (2026-12-14)
 
 ### English
