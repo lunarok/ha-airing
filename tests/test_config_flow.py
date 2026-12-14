@@ -6,6 +6,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import async_mock_service
+import voluptuous as vol
 
 from custom_components.airing.const import DOMAIN, SUBENTRY_ROOM
 
@@ -204,12 +205,18 @@ async def test_room_subentry(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
-        {**room_data("bedroom", 5), "temperature": [], "humidity": []},
+        {
+            **room_data("bedroom", 5),
+            "temperature": [],
+            "humidity": [],
+            "absolute_humidity": ["sensor.bedroom_absolute"],
+        },
     )
+    # Humidity is optional, but absolute humidity alone is not enough.
     assert result["errors"] == {
         "name": "name_exists",
         "temperature": "temperature_required",
-        "humidity": "humidity_required",
+        "absolute_humidity": "humidity_for_absolute",
     }
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {**room_data("  ", 5)}
@@ -349,17 +356,80 @@ async def test_room_with_people_and_motorized_window(hass: HomeAssistant) -> Non
     )
     data = {
         **room_data("Attic", 7),
-        "openings": ["cover.attic_roof"],
-        "open_position": 40,
+        "openings": ["cover.attic_roof", "cover.attic_side"],
         "persons": ["person.resident_b"],
+        "notify_away": True,
     }
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], data
     )
+    # A room with motorized windows gets a second step for them.
+    assert result["step_id"] == "windows"
+    defaults = {
+        key.schema: key.default()
+        for key in result["data_schema"].schema
+        if key.default is not vol.UNDEFINED
+    }
+    assert defaults["window_mode"] == "notify"
+    assert defaults["auto_covers"] == ["cover.attic_roof", "cover.attic_side"]
+    assert defaults["open_position"] == 100
+    assert defaults["auto_reasons"] == ["dry", "cool"]
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**defaults, "window_mode": "automatic", "auto_reasons": []}
+    )
+    assert result["errors"] == {"auto_reasons": "reasons_required"}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            **defaults,
+            "window_mode": "automatic",
+            "auto_covers": ["cover.attic_roof"],
+            "open_position": 40,
+            "cool_position": 30,
+            "blockers": ["alarm_control_panel.house"],
+            "blocker_states": [" armed_away ", ""],
+        },
+    )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     room = next(r for r in entry.runtime_data.rooms.values() if r.name == "Attic")
-    assert room.covers == ["cover.attic_roof"]
+    assert room.covers == ["cover.attic_roof", "cover.attic_side"]
+    assert room.driven_covers == ["cover.attic_roof"]
     assert room.windows == []
     assert room.open_position == 40
+    assert room.cool_position == 30
+    assert room.dry_position is None
+    assert room.blocker_states == ["armed_away"]
     assert room.persons == ["person.resident_b"]
+    assert room.notified_away
+
+    # Reconfigure: the windows step shows the saved values; a room without
+    # humidity can only cool.
+    room_id = room.room_id
+    result = await entry.start_subentry_reconfigure_flow(hass, room_id)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**data, "humidity": []}
+    )
+    assert result["step_id"] == "windows"
+    defaults = {
+        key.schema: key.default()
+        for key in result["data_schema"].schema
+        if key.default is not vol.UNDEFINED
+    }
+    assert defaults["window_mode"] == "automatic"
+    assert defaults["auto_reasons"] == ["cool"]
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**defaults, "open_at_night": True}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    room = entry.runtime_data.rooms[room_id]
+    assert not room.has_humidity
+    assert room.open_at_night
+    assert room.auto_reasons == ["cool"]
+    # Without a cover, no windows step.
+    result = await entry.start_subentry_reconfigure_flow(hass, room_id)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**data, "openings": ["binary_sensor.attic_window"]}
+    )
+    assert result["reason"] == "reconfigure_successful"

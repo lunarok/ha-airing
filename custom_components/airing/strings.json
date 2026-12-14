@@ -200,7 +200,8 @@
           "useful_drop": "Useful opening: drop of",
           "short_airing_outdoor": "Short airing below",
           "return_delay": "Delay after coming home",
-          "clear_time": "Clear notifications at"
+          "clear_time": "Clear notifications at",
+          "useful_temperature_drop": "Useful opening: temperature drop of"
         },
         "data_description": {
           "cool_indoor_min": "An opportunity to cool needs a warmer room.",
@@ -219,7 +220,8 @@
           "useful_drop": "An opening is useful when it seized an opportunity or lowered absolute humidity this much.",
           "short_airing_outdoor": "Below this outdoor temperature, advise 5 to 10 min instead of 15 to 30 min.",
           "return_delay": "Propose again this long after someone comes home.",
-          "clear_time": "Yesterday's proposal is removed everywhere at this time."
+          "clear_time": "Yesterday's proposal is removed everywhere at this time.",
+          "useful_temperature_drop": "For a room without humidity: an opening is useful when it seized an opportunity or lowered the temperature this much."
         }
       },
       "forgotten": {
@@ -295,21 +297,27 @@
             "name": "Name",
             "area": "Area",
             "temperature": "Temperature sensors",
-            "humidity": "Humidity sensors",
+            "humidity": "Humidity sensors (optional)",
             "absolute_humidity": "Absolute humidity sensors (optional)",
             "openings": "Windows and doors",
-            "open_position": "Open position",
-            "persons": "People"
+            "persons": "People",
+            "room_rain": "Rain sensors of the room (optional)",
+            "notify_away": "Notify even away from home",
+            "max_duration": "Maximum opening time",
+            "max_duration_cold": "Maximum opening time in the cold"
           },
           "data_description": {
             "name": "Shown in notifications and the journal.",
             "area": "The room device is placed in this area.",
             "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
-            "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
+            "humidity": "Relative humidity. Several sensors are averaged, with fallback. Empty: the room can only be cooled (no drying, no humidity values).",
             "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
-            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. Motorized windows get Open and Close buttons on the notifications.",
-            "open_position": "Position of the motorized windows when Open is pressed on a notification.",
-            "persons": "Who receives this room's notifications. Empty: the people of the settings. With motorized windows they are notified even away from home, to open or close remotely."
+            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. With motorized windows, a second step sets how the room uses them.",
+            "persons": "Who receives this room's notifications. Empty: the people of the settings.",
+            "room_rain": "For example the rain sensor of a roof window. Added to the rain of the house for this room only.",
+            "notify_away": "Send this room's notifications to its people even when they are away: to open or close motorized windows from a phone, or for a utility room.",
+            "max_duration": "After this time, \"you can close\" (open for 30 min) even if the air is not renewed yet; an automatic opening is closed. 0: no limit.",
+            "max_duration_cold": "Used instead when it is colder outside than the short airing threshold (10 °C by default). 0: no limit."
           }
         },
         "reconfigure": {
@@ -318,21 +326,55 @@
             "name": "Name",
             "area": "Area",
             "temperature": "Temperature sensors",
-            "humidity": "Humidity sensors",
+            "humidity": "Humidity sensors (optional)",
             "absolute_humidity": "Absolute humidity sensors (optional)",
             "openings": "Windows and doors",
-            "open_position": "Open position",
-            "persons": "People"
+            "persons": "People",
+            "room_rain": "Rain sensors of the room (optional)",
+            "notify_away": "Notify even away from home",
+            "max_duration": "Maximum opening time",
+            "max_duration_cold": "Maximum opening time in the cold"
           },
           "data_description": {
             "name": "Shown in notifications and the journal.",
             "area": "The room device is placed in this area.",
             "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
-            "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
+            "humidity": "Relative humidity. Several sensors are averaged, with fallback. Empty: the room can only be cooled (no drying, no humidity values).",
             "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
-            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. Motorized windows get Open and Close buttons on the notifications.",
-            "open_position": "Position of the motorized windows when Open is pressed on a notification.",
-            "persons": "Who receives this room's notifications. Empty: the people of the settings. With motorized windows they are notified even away from home, to open or close remotely."
+            "openings": "Contact sensors (on = open) or motorized windows (covers). The room is open when any of them is. With motorized windows, a second step sets how the room uses them.",
+            "persons": "Who receives this room's notifications. Empty: the people of the settings.",
+            "room_rain": "For example the rain sensor of a roof window. Added to the rain of the house for this room only.",
+            "notify_away": "Send this room's notifications to its people even when they are away: to open or close motorized windows from a phone, or for a utility room.",
+            "max_duration": "After this time, \"you can close\" (open for 30 min) even if the air is not renewed yet; an automatic opening is closed. 0: no limit.",
+            "max_duration_cold": "Used instead when it is colder outside than the short airing threshold (10 °C by default). 0: no limit."
+          }
+        },
+        "windows": {
+          "title": "Motorized windows",
+          "description": "How the room uses its motorized windows.",
+          "data": {
+            "window_mode": "Mode",
+            "auto_covers": "Windows to drive",
+            "open_position": "Open position",
+            "dry_position": "Position to dry (optional)",
+            "cool_position": "Position to cool (optional)",
+            "auto_reasons": "Open automatically to",
+            "blockers": "Conditions that prevent opening",
+            "blocker_states": "Blocking states (optional)",
+            "open_at_night": "Also open at night to cool",
+            "notify_automatic": "Notify automatic openings"
+          },
+          "data_description": {
+            "window_mode": "Notify: an Open button on the proposal. Automatic: the room opens and closes them by itself. Off: the room never moves them.",
+            "auto_covers": "The windows opened and closed in automatic mode. The others are only watched.",
+            "open_position": "Position when opening. Example: 40 %, enough to renew the air without letting a light rain in.",
+            "dry_position": "Position when opening to dry. Empty: the open position.",
+            "cool_position": "Position when opening to cool. Example: 30 %. Empty: the open position. With both reasons, the larger position.",
+            "auto_reasons": "The reasons the room may open for by itself.",
+            "blockers": "For example an alarm panel or an \"away\" input_boolean. While one blocks, nothing opens, and what the room opened is closed.",
+            "blocker_states": "States that block, for all the conditions above. Empty: an alarm panel blocks unless disarmed, other entities block when on. An unavailable entity always blocks.",
+            "open_at_night": "Lets the room cool at night by itself. Otherwise the night closes what it opened (the night cooling can take over).",
+            "notify_automatic": "A notification when it opens (with a Close button) and when it closes, with the reason."
           }
         }
       },
@@ -340,7 +382,8 @@
         "name_required": "Give a name.",
         "name_exists": "A room already has this name.",
         "temperature_required": "Choose at least one temperature sensor.",
-        "humidity_required": "Choose at least one humidity sensor."
+        "humidity_for_absolute": "Absolute humidity needs a relative humidity sensor too.",
+        "reasons_required": "Choose at least one reason in automatic mode."
       },
       "abort": {
         "reconfigure_successful": "The room was changed."
@@ -366,6 +409,19 @@
         "today": "Today",
         "yesterday": "Yesterday",
         "custom": "Custom dates"
+      }
+    },
+    "window_mode": {
+      "options": {
+        "notify": "Notify (Open button)",
+        "automatic": "Automatic",
+        "off": "Off"
+      }
+    },
+    "auto_reasons": {
+      "options": {
+        "dry": "Dry",
+        "cool": "Cool"
       }
     }
   },
@@ -434,6 +490,49 @@
             "name": "Windows"
           }
         }
+      },
+      "automatic_opening": {
+        "name": "Automatic opening",
+        "state_attributes": {
+          "windows": {
+            "name": "Windows"
+          },
+          "position": {
+            "name": "Position"
+          },
+          "since": {
+            "name": "Since"
+          },
+          "reasons": {
+            "name": "Reasons"
+          },
+          "closes_at": {
+            "name": "Closes at"
+          },
+          "last_close_reason": {
+            "name": "Last close reason",
+            "state": {
+              "close_advice": "Air renewed",
+              "max_duration": "Maximum time reached",
+              "night": "Night",
+              "blocked": "Blocked",
+              "rain": "Rain",
+              "wind": "Strong wind",
+              "manual": "Taken over by hand",
+              "disabled": "Automatic mode off"
+            }
+          }
+        }
+      }
+    },
+    "select": {
+      "window_mode": {
+        "name": "Window mode",
+        "state": {
+          "notify": "Notify (Open button)",
+          "automatic": "Automatic",
+          "off": "Off"
+        }
       }
     },
     "sensor": {
@@ -456,7 +555,8 @@
               "cooled": "Room cooled",
               "outdoor_warmer": "Warmer outside than inside",
               "cool_plateau": "Temperature no longer dropping",
-              "room_cold": "Room getting cold"
+              "room_cold": "Room getting cold",
+              "too_long": "Open for too long"
             }
           }
         }
@@ -755,6 +855,9 @@
       },
       "outdoor_dew_point": {
         "name": "Outdoor dew point"
+      },
+      "time_to_close": {
+        "name": "Time before closing"
       }
     },
     "switch": {
@@ -808,11 +911,15 @@
     },
     "open_windows": {
       "name": "Open windows",
-      "description": "Opens the motorized windows of rooms (never in the rain or strong wind).",
+      "description": "Opens the motorized windows of rooms (never in the rain or strong wind). Not the rooms whose window mode is off.",
       "fields": {
         "rooms": {
           "name": "Rooms",
           "description": "Room names. All rooms with motorized windows if empty."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Opening position. Empty: the room's open position."
         }
       }
     },
@@ -855,6 +962,14 @@
     "no_notify_target": {
       "title": "Airing: nobody can be notified",
       "description": "No configured person has a phone with the companion app. Notifications fall back to Home Assistant notifications. Link a phone to each person, or choose another way to send in the settings."
+    },
+    "missing_blocker": {
+      "title": "Airing: a condition of {room} does not exist",
+      "description": "These conditions of {room} do not exist: {entities}. A missing condition blocks the automatic opening. Change the room."
+    },
+    "no_automatic_window": {
+      "title": "Airing: {room} has no motorized window available",
+      "description": "{room} is in automatic mode but none of its windows to drive is available. Check the windows or change the room."
     }
   }
 }

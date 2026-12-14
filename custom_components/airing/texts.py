@@ -31,11 +31,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "close_outdoor_warmer": "warmer outside than inside: {outdoor} °C vs {temperature} °C",
         "close_cool_plateau": "temperature no longer dropping: {temperature} °C",
         "close_room_cold": "room getting cold: {temperature} °C",
+        "close_too_long": "open for {minutes} min",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Useful airings:",
         "useful_item": "{room} at {time} ({minutes} min, {before} → {after} g/m³)",
+        "useful_item_temperature": "{room} at {time} ({minutes} min, {before} → {after} °C)",
         "useful_item_no_values": "{room} at {time} ({minutes} min)",
+        "automatic_part": "Including {count} automatic opening(s).",
         "no_useful": "No useful airing.",
         "others": "{count} other opening(s) without real effect ({minutes} min).",
         "missed": "{count} missed opportunity(ies).",
@@ -55,6 +58,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "cooling_closed": "☀️ Night cooling over ({reason}): {count} window(s) closed. Remember to close the manual windows.",
         "forgotten_rain": "🌧️ Open in the rain: {windows}.",
         "forgotten_cold": "🥶 Open in the cold ({outside} °C outside): {windows}.",
+        "auto_opened": "🤖 {room}: {windows} opened to {position} % to {reason}.",
+        "auto_closed": "🪟 {room}: {windows} closed ({why}).",
+        "auto_close_max_duration": "open for {minutes} min",
+        "auto_close_night": "night",
+        "auto_close_blocked": "blocked by {entities}",
+        "auto_close_rain": "rain",
+        "auto_close_wind": "strong wind",
+        "auto_close_disabled": "automatic mode turned off",
     },
     "fr": {
         "title": "Aération",
@@ -75,11 +86,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "close_outdoor_warmer": "dehors plus chaud que dedans : {outdoor} °C contre {temperature} °C",
         "close_cool_plateau": "la température ne baisse plus : {temperature} °C",
         "close_room_cold": "la pièce se refroidit : {temperature} °C",
+        "close_too_long": "ouverte depuis {minutes} min",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Aérations utiles :",
         "useful_item": "{room} à {time} ({minutes} min, {before} → {after} g/m³)",
+        "useful_item_temperature": "{room} à {time} ({minutes} min, {before} → {after} °C)",
         "useful_item_no_values": "{room} à {time} ({minutes} min)",
+        "automatic_part": "Dont {count} ouverture(s) automatique(s).",
         "no_useful": "Aucune aération utile.",
         "others": "{count} autre(s) ouverture(s) sans réel effet ({minutes} min).",
         "missed": "{count} occasion(s) manquée(s).",
@@ -99,6 +113,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "cooling_closed": "☀️ Fin du rafraîchissement de nuit ({reason}) : {count} fenêtre(s) refermée(s). Pense à refermer les fenêtres manuelles.",
         "forgotten_rain": "🌧️ Ouvert sous la pluie : {windows}.",
         "forgotten_cold": "🥶 Ouvert dans le froid ({outside} °C dehors) : {windows}.",
+        "auto_opened": "🤖 {room} : {windows} ouverte(s) à {position} % pour {reason}.",
+        "auto_closed": "🪟 {room} : {windows} refermée(s) ({why}).",
+        "auto_close_max_duration": "ouverte depuis {minutes} min",
+        "auto_close_night": "nuit",
+        "auto_close_blocked": "bloqué par {entities}",
+        "auto_close_rain": "pluie",
+        "auto_close_wind": "vent fort",
+        "auto_close_disabled": "mode automatique désactivé",
     },
 }
 
@@ -134,6 +156,7 @@ def close_reason_text(
     absolute_humidity: float | None,
     outdoor_temperature: float | None,
     outdoor_absolute_humidity: float | None,
+    open_minutes: int | None = None,
 ) -> str:
     """Return why the room can be closed, with the values."""
     return text(
@@ -144,6 +167,7 @@ def close_reason_text(
         humidity=number(lang, humidity, 0),
         temperature=number(lang, temperature),
         outdoor=number(lang, outdoor_temperature),
+        minutes=open_minutes if open_minutes is not None else "?",
     )
 
 

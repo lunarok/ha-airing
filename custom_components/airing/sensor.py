@@ -19,11 +19,12 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .const import ADVICE_OPTIONS
-from .coordinator import AiringConfigEntry, AiringCoordinator
+from .coordinator import AiringConfigEntry, AiringCoordinator, RoomConfig
 from .engine import OutdoorReadings, RoomReadings, RoomTracker
-from .entity import AiringEntity, AiringRoomEntity
+from .entity import AiringEntity, AiringRoomEntity, remove_stale_entities
 
 PARALLEL_UPDATES = 0
 
@@ -36,6 +37,8 @@ class RoomSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[AiringCoordinator, RoomTracker], Any]
     attr_fn: Callable[[RoomTracker], dict[str, Any]] | None = None
+    # Not created for a room with temperature sensors only.
+    needs_humidity: bool = False
 
 
 def _rounded(value: float | None, digits: int = 2) -> float | None:
@@ -54,6 +57,7 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
     RoomSensorDescription(
         key="absolute_humidity",
         translation_key="absolute_humidity",
+        needs_humidity=True,
         native_unit_of_measurement=ABSOLUTE_HUMIDITY_UNIT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
@@ -62,6 +66,7 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
     RoomSensorDescription(
         key="humidity_excess",
         translation_key="humidity_excess",
+        needs_humidity=True,
         native_unit_of_measurement=ABSOLUTE_HUMIDITY_UNIT,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
@@ -70,6 +75,7 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
     RoomSensorDescription(
         key="dew_point",
         translation_key="dew_point",
+        needs_humidity=True,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -79,13 +85,13 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
     RoomSensorDescription(
         key="openings_today",
         translation_key="openings_today",
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda c, t: c.counters(t.room_id)["openings"],
     ),
     RoomSensorDescription(
         key="useful_openings_today",
         translation_key="useful_openings_today",
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda c, t: c.counters(t.room_id)["useful_openings"],
     ),
     RoomSensorDescription(
@@ -93,18 +99,19 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
         translation_key="minutes_open_today",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda c, t: c.counters(t.room_id)["minutes_open"],
     ),
     RoomSensorDescription(
         key="missed_today",
         translation_key="missed_today",
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda c, t: c.counters(t.room_id)["missed"],
     ),
     RoomSensorDescription(
         key="last_drop",
         translation_key="last_drop",
+        needs_humidity=True,
         native_unit_of_measurement=ABSOLUTE_HUMIDITY_UNIT,
         suggested_display_precision=1,
         value_fn=lambda c, t: c.counters(t.room_id)["last_drop"],
@@ -295,19 +302,32 @@ async def async_setup_entry(
         ]
     )
     for room in coordinator.rooms.values():
-        async_add_entities(
-            [
-                *(
-                    AiringRoomSensor(coordinator, room, description)
-                    for description in ROOM_SENSORS
-                ),
-                *(
-                    RoomComfortSensor(coordinator, room, description)
-                    for description in COMFORT_SENSORS
-                ),
-            ],
-            config_subentry_id=room.room_id,
-        )
+        entities: list[SensorEntity] = [
+            AiringRoomSensor(coordinator, room, description)
+            for description in ROOM_SENSORS
+            if room.has_humidity or not description.needs_humidity
+        ]
+        if room.has_humidity:
+            entities.extend(
+                RoomComfortSensor(coordinator, room, description)
+                for description in COMFORT_SENSORS
+            )
+        else:
+            # Humidity removed from the room: its values are gone.
+            remove_stale_entities(
+                hass,
+                "sensor",
+                room,
+                [
+                    *(d.key for d in ROOM_SENSORS if d.needs_humidity),
+                    *(d.key for d in COMFORT_SENSORS),
+                ],
+            )
+        if room.covers:
+            entities.append(TimeToCloseSensor(coordinator, room))
+        else:
+            remove_stale_entities(hass, "sensor", room, ["time_to_close"])
+        async_add_entities(entities, config_subentry_id=room.room_id)
 
 
 def _comfort_value(
@@ -438,3 +458,23 @@ class FloorTemperatureSensor(AiringEntity, SensorEntity):
     def native_value(self) -> float | None:
         """Return the value."""
         return _rounded(self.coordinator.floor_temperature)
+
+
+class TimeToCloseSensor(AiringRoomEntity, SensorEntity):
+    """Minutes before the room closes what it opened (maximum duration)."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+
+    def __init__(self, coordinator: AiringCoordinator, room: RoomConfig) -> None:
+        """Initialize."""
+        super().__init__(coordinator, room, "time_to_close")
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the minutes left, None without an automatic opening."""
+        closes_at = self.coordinator.closes_at(self.room.room_id)
+        if closes_at is None:
+            return None
+        seconds = (closes_at - dt_util.utcnow()).total_seconds()
+        return max(0, round(seconds / 60))

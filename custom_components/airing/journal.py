@@ -31,6 +31,8 @@ class Journal:
         self.reset_at: datetime | None = None
         self.ongoing: dict[str, dict[str, Any]] = {}
         self.cooling: dict[str, Any] = {}
+        # room id -> windows the room opened by itself
+        self.auto: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
         """Load the journal from storage."""
@@ -40,6 +42,7 @@ class Journal:
         self.reset_at = dt_util.parse_datetime(reset_at) if reset_at else None
         self.ongoing = dict(data.get("ongoing", {}))
         self.cooling = dict(data.get("cooling", {}))
+        self.auto = dict(data.get("auto", {}))
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -47,6 +50,7 @@ class Journal:
             "reset_at": self.reset_at.isoformat() if self.reset_at else None,
             "ongoing": self.ongoing,
             "cooling": self.cooling,
+            "auto": self.auto,
         }
 
     def _schedule_save(self) -> None:
@@ -81,6 +85,16 @@ class Journal:
         cooling = {"active": active, "opened": list(opened)}
         if cooling != self.cooling:
             self.cooling = cooling
+            self._schedule_save()
+
+    def set_auto(self, room_id: str, opening: dict[str, Any] | None) -> None:
+        """Remember the windows a room opened by itself, or forget them."""
+        if opening is None:
+            if self.auto.pop(room_id, None) is not None:
+                self._schedule_save()
+            return
+        if self.auto.get(room_id) != opening:
+            self.auto[room_id] = opening
             self._schedule_save()
 
     def reset(self, now: datetime, *, clear: bool = False) -> None:
@@ -129,6 +143,7 @@ def build_summary(
     missed = len([e for e in entries if e["type"] == TYPE_MISSED])
     missed += active_opportunities
     other_minutes = sum(e.get("duration_min", 0) for e in others)
+    automatic = len([e for e in openings if e.get("automatic")])
 
     lines: list[str] = []
     if useful:
@@ -137,11 +152,16 @@ def build_summary(
             start = dt_util.as_local(dt_util.parse_datetime(entry["start"]))
             before = entry.get("absolute_humidity_before")
             after = entry.get("absolute_humidity_after")
-            key = (
-                "useful_item"
-                if before is not None and after is not None
-                else "useful_item_no_values"
-            )
+            key = "useful_item"
+            if before is None or after is None:
+                # A room without humidity: the temperature tells the effect.
+                before = entry.get("temperature_before")
+                after = entry.get("temperature_after")
+                key = (
+                    "useful_item_temperature"
+                    if before is not None and after is not None
+                    else "useful_item_no_values"
+                )
             lines.append(
                 "• "
                 + texts.text(
@@ -156,6 +176,8 @@ def build_summary(
             )
     elif openings:
         lines.append(texts.text(lang, "no_useful"))
+    if automatic:
+        lines.append(texts.text(lang, "automatic_part", count=automatic))
     if others:
         lines.append(
             texts.text(lang, "others", count=len(others), minutes=other_minutes)
@@ -172,4 +194,5 @@ def build_summary(
         "other_count": len(others),
         "other_minutes": other_minutes,
         "missed_count": missed,
+        "automatic_count": automatic,
     }

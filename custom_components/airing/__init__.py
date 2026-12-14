@@ -2,16 +2,35 @@
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import (
+    CONF_NOTIFY_AWAY,
+    CONF_OPENINGS,
+    CONF_WINDOW_MODE,
+    DOMAIN,
+    SUBENTRY_ROOM,
+    WINDOW_MODE_NOTIFY,
+)
 from .coordinator import AiringConfigEntry, AiringCoordinator
 from .services import async_setup_services
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
+_LOGGER = logging.getLogger(__name__)
+
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
+
+# 1.1: up to 0.2.x. 1.2: rooms with a window mode and "notify even away".
+CURRENT_MINOR_VERSION = 2
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -66,7 +85,35 @@ def _assign_areas(
 
 async def _async_reload(hass: HomeAssistant, entry: AiringConfigEntry) -> None:
     """Reload when options or rooms change."""
+    coordinator = entry.runtime_data
+    if coordinator.skip_reload:
+        # Only the window mode of a room changed, already applied.
+        coordinator.skip_reload = False
+        return
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> bool:
+    """Migrate the rooms of an older version, keeping their behavior."""
+    if entry.version > 1:
+        # Downgraded from a future version.
+        return False
+    if entry.minor_version < 2:
+        for subentry in list(entry.subentries.values()):
+            if subentry.subentry_type != SUBENTRY_ROOM:
+                continue
+            data = dict(subentry.data)
+            covers = [e for e in data.get(CONF_OPENINGS, []) if e.startswith("cover.")]
+            data.setdefault(CONF_WINDOW_MODE, WINDOW_MODE_NOTIFY)
+            # Up to 0.2, the people of a room with motorized windows were
+            # notified away from home: now a setting of the room.
+            data.setdefault(CONF_NOTIFY_AWAY, bool(covers))
+            hass.config_entries.async_update_subentry(entry, subentry, data=data)
+        hass.config_entries.async_update_entry(
+            entry, minor_version=CURRENT_MINOR_VERSION
+        )
+        _LOGGER.debug("Airing entry migrated to 1.%s", CURRENT_MINOR_VERSION)
+    return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> bool:

@@ -59,15 +59,50 @@ Sur la page de l'intégration, **Ajouter une pièce** :
 | Nom | Affiché dans les notifications et le journal. |
 | Zone (pièce HA) | L'appareil de la pièce est placé dans cette zone. |
 | Capteurs de température | Un ou plusieurs. **Moyennés** ; si l'un est indisponible, les autres sont utilisés. |
-| Capteurs d'humidité | Humidité relative, un ou plusieurs, même règle. |
-| Capteurs d'humidité absolue | Facultatif, utilisés à la place du calcul. |
+| Capteurs d'humidité | Facultatif. Humidité relative, un ou plusieurs, même règle. **Vide : une pièce à température seule** (voir plus bas). |
+| Capteurs d'humidité absolue | Facultatif, utilisés à la place du calcul (demande aussi l'humidité relative). |
 | Ouvrants | Capteurs d'ouverture (`on` = ouvert) ou **fenêtres motorisées** (`cover`, ouvertes si ouvertes ou position > 0). La pièce est ouverte quand l'un d'eux l'est. |
-| Position d'ouverture | Position des fenêtres motorisées quand on appuie sur **Ouvrir** (par défaut 100 %). |
+| Capteurs de pluie de la pièce | Facultatif, par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement (pas d'occasion, ses fenêtres motorisées sont refermées). |
 | Personnes | Qui reçoit les notifications de la pièce. Vide : les personnes des réglages. Exemple : le salon pour toute la famille, une chambre pour son seul occupant. |
+| Prévenir même hors de la maison | Envoyer les notifications de cette pièce à ses personnes même absentes : pour ouvrir ou fermer des fenêtres motorisées depuis un téléphone, ou pour une pièce technique. Les pièces à fenêtres motorisées de la 0.2 le gardent. |
+| Durée maximale d'ouverture | 30 min par défaut, **10 min** quand il fait plus froid dehors que le seuil d'aération courte (10 °C). Au-delà, « tu peux refermer (ouverte depuis 30 min) », et une ouverture automatique est refermée. `0` : pas de limite. |
 
-Les **fenêtres motorisées** ajoutent des boutons aux notifications : **Ouvrir** sur la proposition, **Fermer** sur « tu peux refermer ». Leurs personnes sont prévenues **même hors de la maison**, puisqu'elles peuvent ouvrir ou fermer depuis leur téléphone. Les fenêtres ne sont jamais ouvertes sous la pluie ni par vent fort.
+Une pièce passe en **inconnu** (ni occasion, ni conseil) quand aucune valeur de température, ou (avec des capteurs d'humidité) aucune valeur d'humidité, n'est disponible.
 
-Une pièce passe en **inconnu** (ni occasion, ni conseil) quand aucune valeur de température ou d'humidité n'est disponible.
+### Pièce à température seule
+
+Sans capteur d'humidité, une pièce ne peut **qu'être rafraîchie** : pas d'occasion d'assécher, ni humidité absolue, excès, point de rosée ou valeurs de confort (ces entités ne sont pas créées, et sont retirées quand on enlève l'humidité d'une pièce). Son conseil vaut `open_to_cool`, `close` ou `nothing`, et une ouverture est **utile** si elle a saisi une occasion ou baissé la température de 0,5 °C (seuil « Ouverture utile : baisse de température de »). Usage typique : un palier ou une salle de bain sous les toits, avec des fenêtres de toit et une sonde de température.
+
+### Fenêtres motorisées d'une pièce
+
+Quand une pièce a des fenêtres motorisées (`cover`), une seconde étape règle leur usage :
+
+| Réglage | Signification | Défaut |
+|---|---|---|
+| Mode | **Notification** : un bouton **Ouvrir** sur la proposition et **Fermer** sur « tu peux refermer » (comme en 0.2). **Automatique** : la pièce les ouvre et les referme seule. **Désactivé** : la pièce ne les commande jamais (ni boutons, ni action, et la sécurité pluie les laisse tranquilles sauf si ce sont des fenêtres du rafraîchissement de nuit). Aussi un sélecteur **Mode des fenêtres** sur l'appareil de la pièce. | Notification |
+| Fenêtres à piloter | Les fenêtres ouvertes et refermées en mode automatique. | toutes |
+| Position d'ouverture | Curseur. Exemple : 40 %, assez pour renouveler l'air sans laisser entrer la pluie fine. | 100 % |
+| Position pour assécher / pour rafraîchir | Facultatif, une position par raison (par exemple 100 % pour assécher, 30 % pour rafraîchir). Avec les deux raisons, la plus grande. | position d'ouverture |
+| Ouvrir automatiquement pour | Assécher, rafraîchir. | les deux |
+| Conditions qui empêchent d'ouvrir | Entités qui interdisent d'ouvrir : une alarme bloque sauf si `disarmed`, les autres entités bloquent quand elles sont `on`, ou dans les **états bloquants** indiqués. Indisponible ou absente : bloque. Tant que l'une bloque, ce que la pièce a ouvert est refermé. | aucune |
+| Ouvrir aussi la nuit pour rafraîchir | Sinon la nuit referme ce que la pièce a ouvert. | non |
+| Prévenir des ouvertures automatiques | Une notification à l'ouverture (avec un bouton **Fermer**) et à la fermeture, avec la raison. | oui |
+
+**Mode automatique**, pas à pas :
+
+- **Ouverture** quand l'occasion de la pièce commence (après le délai de 15 min), pour une raison autorisée, sans condition bloquante, sans pluie (maison ou pièce), avec des rafales sous 30 km/h (avec un capteur de rafales), hors nuit (sauf « ouvrir aussi la nuit » pour rafraîchir), et seulement les fenêtres fermées. Rien ne bouge dans les 2 minutes qui suivent le démarrage de Home Assistant.
+- **Elle ne referme que ce qu'elle a ouvert**, au premier de ces cas : « tu peux refermer » (air renouvelé, pièce rafraîchie…), durée maximale, nuit, condition bloquante, pluie ou vent fort (la sécurité), suivi de la pièce coupé, mode repassé à Notification ou Désactivé. Elle ne rouvre pas avant 30 min.
+- **Reprise en main** : une fenêtre déplacée de plus de 5 % par rapport à la position commandée, ou refermée à la main, n'est plus gérée jusqu'à sa prochaine ouverture. Une fenêtre qui n'y arrive pas en 10 min est abandonnée.
+- Ce qu'elle a ouvert survit à un redémarrage. Pas de « tu peux refermer » pour ce qu'elle referme elle-même, ni de proposition pour la pièce : une information à la place (« 🤖 Chambre : Fenêtre de toit ouverte(s) à 40 % pour assécher (…) » avec **Fermer**, puis « 🪟 Chambre : Fenêtre de toit refermée(s) (air asséché : …) »), une notification par pièce, remplacée.
+- Le journal marque ces ouvertures `automatic: true`, et le bilan ajoute « Dont 2 ouverture(s) automatique(s) ».
+
+Exemple, **une pièce sous les toits en automatique** : Palier, sonde de température seule, 2 fenêtres de toit, le capteur de pluie d'une fenêtre de toit comme pluie de la pièce ; Automatique, position d'ouverture 30 %, rafraîchir seulement, condition `alarm_control_panel.maison` (bloque sauf désarmée), ouvrir aussi la nuit pour rafraîchir, durée maximale 120 min (et 120 min par temps froid). Le palier se rafraîchit alors seul jour et nuit, et referme quand il fait assez frais, plus chaud dehors, quand l'alarme est armée, qu'il pleut ou qu'il vente.
+
+### Rafraîchissement de nuit ou pièce en automatique ?
+
+- Le **rafraîchissement de nuit** (Configurer → Rafraîchissement de nuit) pilote un groupe de fenêtres sur une seule température moyenne, la nuit seulement, avec ses propres seuils. Simple pour tout un étage.
+- Une **pièce en automatique** décide avec ses propres capteurs, jour et nuit (avec « ouvrir aussi la nuit »), pour assécher ou rafraîchir, et dit pourquoi elle referme.
+- Les deux peuvent cohabiter : une fenêtre appartient à celui qui l'a ouverte, et l'autre ne la referme jamais (sauf la sécurité pluie et vent). Le rafraîchissement de nuit laisse à sa position une fenêtre ouverte par une pièce.
 
 ## 5. Réglages (options)
 
@@ -90,6 +125,7 @@ Paramètres → Appareils et services → Airing → **Configurer** : extérieur
 | Délai avant une occasion / avant de la retirer | 15 min / 5 min |
 | Occasion manquée à partir de | 15 min |
 | Ouverture utile : baisse de | 0,5 g/m³ |
+| Ouverture utile : baisse de température de (pièces sans humidité) | 0,5 °C |
 | Aération courte sous (5–10 min au lieu de 15–30 min) | 10 °C |
 | Délai après un retour | 10 min |
 | Effacer les notifications à | 04:00 |
@@ -133,11 +169,11 @@ S'active avec l'interrupteur **Rafraîchissement de nuit** (éteint par défaut)
   - **ouverte pour rafraîchir** : pièce sous 23 °C (seuil de rafraîchissement − 2 °C), dehors plus assez frais (≥ dedans − 0,5 °C, le réglage du rafraîchissement de nuit), ou température qui a baissé de moins de 0,2 °C en 10 min ;
   - ouverte pour **les deux** : quand les deux sont atteints ;
   - **ouverte sans occasion** : excès sous 1 g/m³, ou, quand il fait moins de 18 °C dehors, pièce qui a perdu plus de 2 °C depuis l'ouverture ou qui passe sous 18 °C ;
-  - **toujours** quand il pleut.
+  - **toujours** quand il pleut, et quand la fenêtre est ouverte depuis plus que la durée maximale de la pièce (30 min, 10 min par temps froid), quel que soit le mode.
 
   La notification dit pourquoi (« air asséché : 7,1 g/m³ contre 6,8 dehors », « pièce rafraîchie à 22,8 °C », « dehors plus chaud que dedans »), tout comme l'attribut `close_reason` du capteur Conseil. Une fois donné, le conseil reste jusqu'à la fermeture (sauf pour la pluie).
 - Chaque jour à 4 h, les notifications de la veille sont effacées partout.
 - **Personnes par pièce** : chaque personne reçoit les pièces qui la concernent, dans une seule notification. Jusqu'à 3 pièces un **Ok** par pièce, à partir de 4 un seul **Ok**. Avec des fenêtres motorisées, des boutons **Ouvrir** s'ajoutent ; un téléphone affiche au plus 3 boutons, donc les boutons Ouvrir sont d'abord regroupés (« Ouvrir » pour toutes), puis les boutons Ok.
 - **Rafraîchissement de nuit** (interrupteur allumé), hors journée : ouvre les fenêtres fermées quand la moyenne intérieure dépasse 23 °C, que dehors est plus frais d'au moins 2 °C, sans pluie et avec des rafales sous 30 km/h. Referme **seulement ce qu'elle a ouvert** à la pluie, au-delà de 40 km/h, quand dehors n'est plus plus frais (≥ dedans − 0,5 °C), sous 21 °C dedans, en journée ou quand on éteint l'interrupteur. Notifications à l'ouverture et à la fermeture.
-- **Sécurité pluie et vent** : sous la pluie ou au-delà de 40 km/h, toute fenêtre motorisée ouverte est refermée, même ouverte à la main. Une fenêtre encore ouverte après un ordre de fermeture (obstacle, panne) n'est pas recommandée pendant 10 minutes.
+- **Sécurité pluie et vent** : sous la pluie ou au-delà de 40 km/h, toute fenêtre motorisée ouverte est refermée, même ouverte à la main (pas celles d'une pièce en mode Désactivé). Les capteurs de pluie propres à une pièce referment les fenêtres de cette pièce. Une fenêtre encore ouverte après un ordre de fermeture (obstacle, panne) n'est pas recommandée pendant 10 minutes.
 - Rien ne bouge pendant les 2 premières minutes après le démarrage de Home Assistant.
