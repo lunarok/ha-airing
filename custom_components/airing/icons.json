@@ -45,12 +45,16 @@
         "state": {
           "open_to_cool": "mdi:snowflake-thermometer",
           "open_to_dry": "mdi:water-off",
+          "open_to_ventilate": "mdi:molecule-co2",
           "close": "mdi:window-closed-variant",
           "nothing": "mdi:check"
         }
       },
       "absolute_humidity": {
         "default": "mdi:water"
+      },
+      "co2": {
+        "default": "mdi:molecule-co2"
       },
       "humidity_excess": {
         "default": "mdi:water-plus"

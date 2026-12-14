@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from .const import REASON_COOL, REASON_DRY
+from .const import REASON_CO2, REASON_COOL, REASON_DRY
 
 _TEXTS: dict[str, dict[str, str]] = {
     "en": {
         "title": "Airing",
         "dry": "dry ({inside} g/m³ vs {outside} outside)",
         "cool": "cool ({inside} °C vs {outside} °C outside)",
+        "co2": "renew the air (CO2 {co2} ppm)",
         "and": " and ",
         "proposal": "🌬️ Air out: {rooms}. {duration}",
         "room_sep": "; ",
@@ -32,11 +33,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "close_cool_plateau": "temperature no longer dropping: {temperature} °C",
         "close_room_cold": "room getting cold: {temperature} °C",
         "close_too_long": "open for {minutes} min",
+        "close_co2_low": "air renewed: CO2 {co2} ppm",
+        "close_co2_plateau": "CO2 no longer dropping: {co2} ppm",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Useful airings:",
         "useful_item": "{room} at {time} ({minutes} min, {before} → {after} g/m³)",
         "useful_item_temperature": "{room} at {time} ({minutes} min, {before} → {after} °C)",
+        "useful_item_co2": "{room} at {time} ({minutes} min, CO2 {before} → {after} ppm)",
         "useful_item_no_values": "{room} at {time} ({minutes} min)",
         "automatic_part": "Including {count} automatic opening(s).",
         "no_useful": "No useful airing.",
@@ -71,6 +75,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "title": "Aération",
         "dry": "assécher ({inside} g/m³ contre {outside} dehors)",
         "cool": "rafraîchir ({inside} °C contre {outside} °C dehors)",
+        "co2": "renouveler l'air (CO2 {co2} ppm)",
         "and": " et ",
         "proposal": "🌬️ Aérer : {rooms}. {duration}",
         "room_sep": " ; ",
@@ -87,11 +92,14 @@ _TEXTS: dict[str, dict[str, str]] = {
         "close_cool_plateau": "la température ne baisse plus : {temperature} °C",
         "close_room_cold": "la pièce se refroidit : {temperature} °C",
         "close_too_long": "ouverte depuis {minutes} min",
+        "close_co2_low": "air renouvelé : CO2 {co2} ppm",
+        "close_co2_plateau": "le CO2 ne baisse plus : {co2} ppm",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Aérations utiles :",
         "useful_item": "{room} à {time} ({minutes} min, {before} → {after} g/m³)",
         "useful_item_temperature": "{room} à {time} ({minutes} min, {before} → {after} °C)",
+        "useful_item_co2": "{room} à {time} ({minutes} min, CO2 {before} → {after} ppm)",
         "useful_item_no_values": "{room} à {time} ({minutes} min)",
         "automatic_part": "Dont {count} ouverture(s) automatique(s).",
         "no_useful": "Aucune aération utile.",
@@ -157,6 +165,7 @@ def close_reason_text(
     outdoor_temperature: float | None,
     outdoor_absolute_humidity: float | None,
     open_minutes: int | None = None,
+    co2: float | None = None,
 ) -> str:
     """Return why the room can be closed, with the values."""
     return text(
@@ -168,6 +177,7 @@ def close_reason_text(
         temperature=number(lang, temperature),
         outdoor=number(lang, outdoor_temperature),
         minutes=open_minutes if open_minutes is not None else "?",
+        co2=number(lang, co2, 0),
     )
 
 
@@ -179,6 +189,7 @@ def reason_text(
     absolute_humidity: float | None,
     outdoor_temperature: float | None,
     outdoor_absolute_humidity: float | None,
+    co2: float | None = None,
 ) -> str:
     """Return the reason in words, with the values."""
     parts: list[str] = []
@@ -200,6 +211,8 @@ def reason_text(
                 outside=number(lang, outdoor_temperature),
             )
         )
+    if REASON_CO2 in reasons:
+        parts.append(text(lang, "co2", co2=number(lang, co2, 0)))
     return text(lang, "and").join(parts)
 
 

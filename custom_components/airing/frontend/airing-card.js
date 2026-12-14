@@ -7,7 +7,7 @@
  * exported, so they are tested on fixed data without a browser.
  */
 
-export const CARD_VERSION = "0.4.0";
+export const CARD_VERSION = "0.5.0";
 
 const STRINGS = {
   en: {
@@ -17,6 +17,7 @@ const STRINGS = {
     no_rooms: "No room to show.",
     advice_open_to_dry: "Open to dry",
     advice_open_to_cool: "Open to cool",
+    advice_open_to_ventilate: "Open to renew the air",
     advice_close: "You can close",
     advice_nothing: "Nothing to do",
     advice_unknown: "No data",
@@ -34,6 +35,8 @@ const STRINGS = {
     mode_off: "Off",
     reason_dry: "dry",
     reason_cool: "cool",
+    reason_co2: "renew the air",
+    co2: "CO2",
     and: " and ",
     automatic_opening: "Opened automatically at {position} % to {reasons}",
     closes_at: "closes at {time}",
@@ -85,6 +88,7 @@ const STRINGS = {
     no_rooms: "Aucune pièce à afficher.",
     advice_open_to_dry: "Ouvrir pour assécher",
     advice_open_to_cool: "Ouvrir pour rafraîchir",
+    advice_open_to_ventilate: "Ouvrir pour renouveler l'air",
     advice_close: "Tu peux refermer",
     advice_nothing: "Rien à faire",
     advice_unknown: "Pas de données",
@@ -102,6 +106,8 @@ const STRINGS = {
     mode_off: "Désactivé",
     reason_dry: "assécher",
     reason_cool: "rafraîchir",
+    reason_co2: "renouveler l'air",
+    co2: "CO2",
     and: " et ",
     automatic_opening: "Ouverte automatiquement à {position} % pour {reasons}",
     closes_at: "fermeture prévue à {time}",
@@ -229,6 +235,7 @@ export function selectRooms(data, config) {
 const ADVICE_CLASS = {
   open_to_dry: "dry",
   open_to_cool: "cool",
+  open_to_ventilate: "co2",
   close: "close",
   nothing: "ok",
 };
@@ -269,6 +276,9 @@ export function renderRoom(room, data, config, opts) {
         ),
       );
       values.push(value(t(lang, "excess"), `${formatNumber(lang, room.excess)} g/m³`));
+    }
+    if (room.has_co2) {
+      values.push(value(t(lang, "co2"), `${formatNumber(lang, room.co2, 0)} ppm`));
     }
   }
 
@@ -610,6 +620,7 @@ button.chip { cursor: pointer; border-color: var(--divider-color); background: t
 .advice .detail { font-weight: 400; font-size: 0.8rem; }
 .advice.dry { background: rgba(var(--rgb-info-color, 3, 155, 229), 0.18); }
 .advice.cool { background: rgba(0, 172, 193, 0.18); }
+.advice.co2 { background: rgba(126, 87, 194, 0.18); }
 .advice.close { background: rgba(var(--rgb-warning-color, 255, 166, 0), 0.22); }
 .advice.ok { background: rgba(var(--rgb-success-color, 67, 160, 71), 0.16); }
 .values { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 0.85rem; }

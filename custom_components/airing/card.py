@@ -142,6 +142,7 @@ def card_data(
                 open_minutes=texts.minutes(now - tracker.open_since)
                 if tracker.open_since
                 else None,
+                co2=readings.co2,
             )
         reasons = tracker.active_reasons if tracker.active else tracker.reasons_now
         automatic = None
@@ -161,6 +162,8 @@ def card_data(
                 "tracked": tracked,
                 "tracked_entity": _entity_id(hass, "switch", f"{room_id}_tracked"),
                 "has_humidity": room.has_humidity,
+                "has_co2": room.has_co2,
+                "co2": None if readings.co2 is None else round(readings.co2),
                 "temperature": _round(readings.temperature),
                 "humidity": _round(readings.humidity, 0),
                 "absolute_humidity": _round(readings.absolute_humidity),
@@ -176,6 +179,7 @@ def card_data(
                     absolute_humidity=readings.absolute_humidity,
                     outdoor_temperature=outdoor.temperature,
                     outdoor_absolute_humidity=outdoor.absolute_humidity,
+                    co2=readings.co2,
                 )
                 if reasons
                 else None,

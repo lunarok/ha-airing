@@ -17,6 +17,9 @@ from .const import (
     ADVICE_NOTHING,
     ADVICE_OPEN_TO_COOL,
     ADVICE_OPEN_TO_DRY,
+    ADVICE_OPEN_TO_VENTILATE,
+    CLOSE_REASON_CO2_LOW,
+    CLOSE_REASON_CO2_PLATEAU,
     CLOSE_REASON_COOL_PLATEAU,
     CLOSE_REASON_COOLED,
     CLOSE_REASON_DRIED,
@@ -31,6 +34,8 @@ from .const import (
     CONF_CLOSE_MIN_OPEN,
     CONF_CLOSE_OUTDOOR_MAX,
     CONF_CLOSE_PLATEAU,
+    CONF_CO2_CLOSE,
+    CONF_CO2_HIGH,
     CONF_COMFORT_MIN,
     CONF_COOL_DELTA,
     CONF_COOL_INDOOR_MIN,
@@ -40,9 +45,11 @@ from .const import (
     CONF_DRY_EXCESS_MIN,
     CONF_DRY_HUMIDITY_MIN,
     CONF_MISSED_MIN_DURATION,
+    CONF_USEFUL_CO2_DROP,
     CONF_USEFUL_DROP,
     CONF_USEFUL_TEMPERATURE_DROP,
     DEFAULTS,
+    REASON_CO2,
     REASON_COOL,
     REASON_DRY,
 )
@@ -52,6 +59,7 @@ CLOSE_HUMIDITY_MARGIN = 5.0  # % below the drying threshold
 PLATEAU_WINDOW = timedelta(minutes=10)
 COOL_PLATEAU = 0.2  # °C over PLATEAU_WINDOW
 ROOM_COLD_DROP = 2.0  # °C since the opening, when it is cold outside
+CO2_PLATEAU = 30.0  # ppm over PLATEAU_WINDOW
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +84,9 @@ class Thresholds:
     )
     useful_drop: float = float(DEFAULTS[CONF_USEFUL_DROP])
     useful_temperature_drop: float = float(DEFAULTS[CONF_USEFUL_TEMPERATURE_DROP])
+    co2_high: float = float(DEFAULTS[CONF_CO2_HIGH])
+    co2_close: float = float(DEFAULTS[CONF_CO2_CLOSE])
+    useful_co2_drop: float = float(DEFAULTS[CONF_USEFUL_CO2_DROP])
 
     @classmethod
     def from_options(cls, options: dict[str, Any]) -> Thresholds:
@@ -104,6 +115,9 @@ class Thresholds:
             missed_min_duration=minutes(CONF_MISSED_MIN_DURATION),
             useful_drop=num(CONF_USEFUL_DROP),
             useful_temperature_drop=num(CONF_USEFUL_TEMPERATURE_DROP),
+            co2_high=num(CONF_CO2_HIGH),
+            co2_close=num(CONF_CO2_CLOSE),
+            useful_co2_drop=num(CONF_USEFUL_CO2_DROP),
         )
 
 
@@ -130,6 +144,8 @@ class RoomReadings:
     comfort: dict[str, Any] = field(default_factory=dict)
     # False for a room with temperature sensors only: it can only cool.
     has_humidity: bool = True
+    # CO2 in ppm (highest sensor), None without CO2 sensor or when unknown.
+    co2: float | None = None
 
     @property
     def known(self) -> bool:
@@ -169,6 +185,10 @@ def compute_reasons(
         and outdoor.temperature <= room.temperature - th.cool_delta
     ):
         reasons.append(REASON_COOL)
+    # Stale air: worth airing whatever the outdoor humidity or temperature.
+    # Rain, night and the safety rules still apply (see RoomTracker.update).
+    if room.co2 is not None and room.co2 >= th.co2_high:
+        reasons.append(REASON_CO2)
     return reasons
 
 
@@ -198,8 +218,8 @@ class RoomTracker:
     advice: str | None = None
     close_advised_at: datetime | None = None
     close_reason: str | None = None
-    # (time, absolute humidity, temperature) while open, for the plateaus
-    samples: list[tuple[datetime, float | None, float | None]] = field(
+    # (time, absolute humidity, temperature, CO2) while open, for the plateaus
+    samples: list[tuple[datetime, float | None, float | None, float | None]] = field(
         default_factory=list
     )
 
@@ -260,6 +280,7 @@ class RoomTracker:
                 "start_dt": now,
                 "temperature_before": readings.temperature,
                 "absolute_humidity_before": readings.absolute_humidity,
+                **({"co2_before": readings.co2} if readings.co2 is not None else {}),
                 "outdoor_absolute_humidity": outdoor.absolute_humidity,
                 "outdoor_temperature": outdoor.temperature,
                 "opportunity": bool(events),
@@ -343,11 +364,15 @@ class RoomTracker:
         if self.active:
             if REASON_DRY in self.active_reasons:
                 return ADVICE_OPEN_TO_DRY
+            if REASON_CO2 in self.active_reasons:
+                return ADVICE_OPEN_TO_VENTILATE
             return ADVICE_OPEN_TO_COOL
         return ADVICE_NOTHING
 
     def _add_sample(self, now: datetime, readings: RoomReadings) -> None:
-        self.samples.append((now, readings.absolute_humidity, readings.temperature))
+        self.samples.append(
+            (now, readings.absolute_humidity, readings.temperature, readings.co2)
+        )
         # Keep one sample older than the window, drop the ones before it.
         limit = now - PLATEAU_WINDOW
         while len(self.samples) > 1 and self.samples[1][0] <= limit:
@@ -356,7 +381,8 @@ class RoomTracker:
     def _drop_over_window(self, now: datetime, index: int) -> float | None:
         """Return how much a value dropped over the plateau window.
 
-        `index` 1 is the absolute humidity, 2 the temperature. None until the
+        `index` 1 is the absolute humidity, 2 the temperature, 3 the CO2. None
+        until the
         room has been followed for a whole window.
         """
         if not self.samples or self.samples[0][0] > now - PLATEAU_WINDOW:
@@ -410,6 +436,8 @@ class RoomTracker:
         for reason in reasons:
             if reason == REASON_DRY:
                 why = self._dried(now, readings, outdoor, th)
+            elif reason == REASON_CO2:
+                why = self._ventilated(now, readings, outdoor, th)
             else:
                 why = self._cooled(now, readings, outdoor, th)
             if why is None:
@@ -459,6 +487,45 @@ class RoomTracker:
             return CLOSE_REASON_COOL_PLATEAU
         return None
 
+    def _ventilated(
+        self,
+        now: datetime,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        """Return why an airing for stale air can end, or None."""
+        co2 = readings.co2
+        if co2 is not None and co2 < th.co2_close:
+            return CLOSE_REASON_CO2_LOW
+        if self._room_cold(readings, outdoor, th):
+            # Stale air is aired whatever the season: never at the cost of
+            # a cold room.
+            return CLOSE_REASON_ROOM_COLD
+        drop = self._drop_over_window(now, 3)
+        if drop is not None and drop < CO2_PLATEAU:
+            return CLOSE_REASON_CO2_PLATEAU
+        return None
+
+    def _room_cold(
+        self,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> bool:
+        """Return True when it is cold outside and the room is cooling down."""
+        temperature = readings.temperature
+        if (
+            temperature is None
+            or outdoor.temperature is None
+            or outdoor.temperature >= th.close_outdoor_max
+        ):
+            return False
+        before = self.opening.get("temperature_before") if self.opening else None
+        return temperature < th.comfort_min or (
+            before is not None and before - temperature > ROOM_COLD_DROP
+        )
+
     def _unplanned_close_reason(
         self,
         readings: RoomReadings,
@@ -469,17 +536,8 @@ class RoomTracker:
         excess = readings.excess(outdoor)
         if excess is not None and excess < th.close_excess_max:
             return CLOSE_REASON_DRIED
-        temperature = readings.temperature
-        if (
-            temperature is not None
-            and outdoor.temperature is not None
-            and outdoor.temperature < th.close_outdoor_max
-        ):
-            before = self.opening.get("temperature_before") if self.opening else None
-            if temperature < th.comfort_min or (
-                before is not None and before - temperature > ROOM_COLD_DROP
-            ):
-                return CLOSE_REASON_ROOM_COLD
+        if self._room_cold(readings, outdoor, th):
+            return CLOSE_REASON_ROOM_COLD
         return None
 
     def _end(
@@ -539,6 +597,11 @@ class RoomTracker:
                 temperature_drop is not None
                 and temperature_drop >= th.useful_temperature_drop
             )
+        co2_before = opening.get("co2_before")
+        co2_drop = None
+        if co2_before is not None and readings.co2 is not None:
+            co2_drop = round(co2_before - readings.co2)
+            effective = effective or co2_drop >= th.useful_co2_drop
         useful = bool(opening.get("opportunity")) or effective
         duration = now - opening["start_dt"]
         return RoomEvent(
@@ -556,6 +619,9 @@ class RoomTracker:
                 "reasons": list(opening.get("reasons", [])),
                 "drop": drop,
                 "temperature_drop": temperature_drop,
+                "co2_before": co2_before,
+                "co2_after": readings.co2,
+                "co2_drop": co2_drop,
                 "useful": useful,
                 "tracked": bool(opening.get("tracked", True)),
                 "automatic": bool(opening.get("automatic", False)),

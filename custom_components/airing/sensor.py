@@ -13,6 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    CONCENTRATION_PARTS_PER_MILLION,
     UnitOfPressure,
     UnitOfTemperature,
     UnitOfTime,
@@ -39,6 +40,8 @@ class RoomSensorDescription(SensorEntityDescription):
     attr_fn: Callable[[RoomTracker], dict[str, Any]] | None = None
     # Not created for a room with temperature sensors only.
     needs_humidity: bool = False
+    # Only created for a room with CO2 sensors.
+    needs_co2: bool = False
 
 
 def _rounded(value: float | None, digits: int = 2) -> float | None:
@@ -81,6 +84,16 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         value_fn=lambda c, t: _rounded(t.readings.dew_point),
+    ),
+    RoomSensorDescription(
+        key="co2",
+        translation_key="co2",
+        needs_co2=True,
+        device_class=SensorDeviceClass.CO2,
+        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda c, t: _rounded(t.readings.co2, 0),
     ),
     RoomSensorDescription(
         key="openings_today",
@@ -305,8 +318,14 @@ async def async_setup_entry(
         entities: list[SensorEntity] = [
             AiringRoomSensor(coordinator, room, description)
             for description in ROOM_SENSORS
-            if room.has_humidity or not description.needs_humidity
+            if (room.has_humidity or not description.needs_humidity)
+            and (room.has_co2 or not description.needs_co2)
         ]
+        if not room.has_co2:
+            # CO2 removed from the room (or never set): no stale entity.
+            remove_stale_entities(
+                hass, "sensor", room, [d.key for d in ROOM_SENSORS if d.needs_co2]
+            )
         if room.has_humidity:
             entities.extend(
                 RoomComfortSensor(coordinator, room, description)

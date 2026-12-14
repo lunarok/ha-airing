@@ -20,7 +20,7 @@ Cela suffit : Airing n'a qu'une entrée, et la carte trouve seule ses pièces.
 
 - Nom, icône de fenêtre (ouverte ou fermée) et depuis combien de temps elle est ouverte.
 - Le conseil en couleur : « Ouvrir pour assécher », « Ouvrir pour rafraîchir », « Tu peux refermer », « Rien à faire », avec la raison et ses valeurs (par exemple « assécher (8,9 g/m³ contre 5,1 dehors) », ou « air asséché : 7,1 g/m³ contre 6,8 dehors » quand on peut refermer).
-- Température, humidité relative, humidité absolue dedans et dehors, excès d'humidité. Une pièce **sans capteur d'humidité** n'affiche que sa température.
+- Température, humidité relative, humidité absolue dedans et dehors, excès d'humidité. Une pièce **sans capteur d'humidité** n'affiche que sa température. Une pièce avec capteurs de CO2 affiche aussi son CO2 (ppm), et son conseil peut être « Ouvrir pour renouveler l'air ».
 - Pour une pièce à fenêtres motorisées : le **sélecteur de mode** (Notification, Automatique, Désactivé), le même réglage que l'entité « Mode des fenêtres » de la pièce.
 - Pendant une **ouverture automatique** : la position, la raison et l'**heure de fermeture prévue** (durée maximale), par exemple « Ouverte automatiquement à 40 % pour assécher, fermeture prévue à 15:30 ».
 - Des boutons, comme sur les notifications : **Ok** (fait taire la proposition pour cette pièce), **Ouvrir** (ouvre ses fenêtres motorisées, refusé sous la pluie ou par vent fort), **Fermer** (ferme ses fenêtres motorisées ; pour une ouverture automatique, la pièce les laisse).

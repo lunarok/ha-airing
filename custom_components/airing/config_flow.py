@@ -29,6 +29,9 @@ from .const import (
     CONF_CLOSE_MIN_OPEN,
     CONF_CLOSE_OUTDOOR_MAX,
     CONF_CLOSE_PLATEAU,
+    CONF_CO2,
+    CONF_CO2_CLOSE,
+    CONF_CO2_HIGH,
     CONF_COMFORT_MIN,
     CONF_COOL_DELTA,
     CONF_COOL_INDOOR_MIN,
@@ -84,6 +87,7 @@ from .const import (
     CONF_ROOM_RAIN,
     CONF_SHORT_AIRING_OUTDOOR,
     CONF_TEMPERATURE,
+    CONF_USEFUL_CO2_DROP,
     CONF_USEFUL_DROP,
     CONF_USEFUL_TEMPERATURE_DROP,
     CONF_WIND_GUST,
@@ -95,6 +99,7 @@ from .const import (
     NOTIFY_MODE_ACTION,
     NOTIFY_MODE_MOBILE_APP,
     NOTIFY_MODE_PERSISTENT,
+    REASON_CO2,
     REASON_COOL,
     REASON_DRY,
     SUBENTRY_ROOM,
@@ -310,6 +315,9 @@ THRESHOLD_FIELDS: list[tuple[str, selector.Selector]] = [
     (CONF_USEFUL_TEMPERATURE_DROP, _number(0, 5, 0.1, "°C")),
     (CONF_SHORT_AIRING_OUTDOOR, _number(-10, 30, 0.5, "°C")),
     (CONF_RETURN_DELAY, _number(0, 120, 1, "min")),
+    (CONF_CO2_HIGH, _number(400, 5000, 50, "ppm")),
+    (CONF_CO2_CLOSE, _number(400, 5000, 50, "ppm")),
+    (CONF_USEFUL_CO2_DROP, _number(0, 2000, 50, "ppm")),
 ]
 
 
@@ -626,10 +634,17 @@ class AiringOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Thresholds and delays."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self._save(user_input)
+            co2_close = user_input.get(CONF_CO2_CLOSE, DEFAULTS[CONF_CO2_CLOSE])
+            if co2_close >= user_input.get(CONF_CO2_HIGH, DEFAULTS[CONF_CO2_HIGH]):
+                errors[CONF_CO2_CLOSE] = "co2_close_above_high"
+            else:
+                return self._save(user_input)
         return self.async_show_form(
-            step_id="thresholds", data_schema=_thresholds_schema(self._options)
+            step_id="thresholds",
+            data_schema=_thresholds_schema(user_input or self._options),
+            errors=errors,
         )
 
     async def async_step_forgotten(
@@ -676,6 +691,9 @@ def _room_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_ABSOLUTE_HUMIDITY, default=values.get(CONF_ABSOLUTE_HUMIDITY, [])
             ): _entities("sensor"),
+            vol.Optional(CONF_CO2, default=values.get(CONF_CO2, [])): (
+                _entities("sensor", "carbon_dioxide")
+            ),
             vol.Optional(CONF_OPENINGS, default=values.get(CONF_OPENINGS, [])): (
                 _entities(["binary_sensor", "cover"])
             ),
@@ -721,14 +739,9 @@ def _windows_schema(
         state = hass.states.get(entity_id)
         return str(state.name) if state is not None else entity_id
 
-    reasons = (
-        [REASON_COOL]
-        if not values.get(CONF_HUMIDITY)
-        else [
-            REASON_DRY,
-            REASON_COOL,
-        ]
-    )
+    reasons = [REASON_DRY, REASON_COOL] if values.get(CONF_HUMIDITY) else [REASON_COOL]
+    if values.get(CONF_CO2):
+        reasons.append(REASON_CO2)
     chosen = [c for c in values.get(CONF_AUTO_COVERS, []) if c in covers]
     return vol.Schema(
         {

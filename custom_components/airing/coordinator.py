@@ -62,6 +62,7 @@ from .const import (
     CONF_BLOCKER_STATES,
     CONF_BLOCKERS,
     CONF_CLEAR_TIME,
+    CONF_CO2,
     CONF_COOL_POSITION,
     CONF_COOLING_COVERS,
     CONF_COOLING_TEMPERATURE,
@@ -118,6 +119,7 @@ from .const import (
     NIGHT_MODE_ENTITY,
     NOTIFY_MODE_MOBILE_APP,
     NOTIFY_MODE_PERSISTENT,
+    REASON_CO2,
     REASON_COOL,
     REASON_DRY,
     SIGNAL_UPDATED,
@@ -178,6 +180,7 @@ class RoomConfig:
     absolute_humidity: list[str]
     openings: list[str]
     persons: list[str] = field(default_factory=list)
+    co2: list[str] = field(default_factory=list)
     open_position: int = int(DEFAULTS[CONF_OPEN_POSITION])
     rain: list[str] = field(default_factory=list)
     # None: the 0.2 rule, notified away from home with motorized windows.
@@ -214,6 +217,7 @@ class RoomConfig:
             absolute_humidity=list(data.get(CONF_ABSOLUTE_HUMIDITY, [])),
             openings=list(data.get(CONF_OPENINGS, [])),
             persons=list(data.get(CONF_PERSONS, [])),
+            co2=list(data.get(CONF_CO2, [])),
             open_position=int(
                 data.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION])
             ),
@@ -229,7 +233,9 @@ class RoomConfig:
             auto_covers=list(data.get(CONF_AUTO_COVERS, [])),
             dry_position=position(CONF_DRY_POSITION),
             cool_position=position(CONF_COOL_POSITION),
-            auto_reasons=list(data.get(CONF_AUTO_REASONS, [REASON_DRY, REASON_COOL])),
+            auto_reasons=list(
+                data.get(CONF_AUTO_REASONS, [REASON_DRY, REASON_COOL, REASON_CO2])
+            ),
             blockers=list(data.get(CONF_BLOCKERS, [])),
             blocker_states=list(data.get(CONF_BLOCKER_STATES, [])),
             open_at_night=bool(data.get(CONF_OPEN_AT_NIGHT, False)),
@@ -245,6 +251,11 @@ class RoomConfig:
     def has_humidity(self) -> bool:
         """Return False for a room with temperature sensors only."""
         return bool(self.humidity)
+
+    @property
+    def has_co2(self) -> bool:
+        """Return True for a room with CO2 sensors."""
+        return bool(self.co2)
 
     @property
     def controlled_covers(self) -> list[str]:
@@ -283,6 +294,7 @@ class RoomConfig:
             *self.temperature,
             *self.humidity,
             *self.absolute_humidity,
+            *self.co2,
             *self.openings,
             *self.rain,
             *self.blockers,
@@ -546,12 +558,18 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             raining=bool(self._any_on(opts.get(CONF_RAIN, []))),
         )
 
+    def _read_co2(self, entity_ids: list[str]) -> float | None:
+        """Return the highest CO2 value: the room is as stale as its worst spot."""
+        values = [v for e in entity_ids if (v := self._number(e)) is not None]
+        return max(values) if values else None
+
     def _read_room(self, room: RoomConfig) -> RoomReadings:
         temperature = self._mean(room.temperature, temperature=True)
         is_open = self._any_on(room.openings) if room.openings else False
+        co2 = self._read_co2(room.co2)
         if not room.has_humidity:
             return RoomReadings(
-                temperature=temperature, is_open=is_open, has_humidity=False
+                temperature=temperature, is_open=is_open, has_humidity=False, co2=co2
             )
         humidity = self._mean(room.humidity)
         dew = (
@@ -568,6 +586,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             ),
             dew_point=dew,
             is_open=is_open,
+            co2=co2,
         )
 
     def room_outdoor(self, room: RoomConfig) -> OutdoorReadings:
@@ -789,6 +808,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             absolute_humidity=readings.absolute_humidity,
             outdoor_temperature=self.outdoor.temperature,
             outdoor_absolute_humidity=self.outdoor.absolute_humidity,
+            co2=readings.co2,
         )
 
     def _handle_event(
@@ -847,6 +867,10 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 "useful": data["useful"],
                 "automatic": data["automatic"],
             }
+            if room.has_co2:
+                entry["co2_before"] = _ppm(data["co2_before"])
+                entry["co2_after"] = _ppm(data["co2_after"])
+                entry["co2_drop"] = data["co2_drop"]
             if data["tracked"]:
                 self.journal.add(entry)
             self.hass.bus.async_fire(
@@ -1066,6 +1090,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             outdoor_temperature=self.outdoor.temperature,
             outdoor_absolute_humidity=self.outdoor.absolute_humidity,
             open_minutes=self._open_minutes(tracker),
+            co2=readings.co2,
         )
         return texts.text(self.lang, "close_room", room=tracker.name, why=why)
 
@@ -1610,6 +1635,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 outdoor_temperature=self.outdoor.temperature,
                 outdoor_absolute_humidity=self.outdoor.absolute_humidity,
                 open_minutes=texts.minutes(now - opening.since),
+                co2=readings.co2,
             )
         if reason == AUTO_CLOSE_MAX_DURATION:
             return texts.text(
@@ -1938,6 +1964,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                         "temperature": t.readings.temperature,
                         "humidity": t.readings.humidity,
                         "absolute_humidity": t.readings.absolute_humidity,
+                        "co2": t.readings.co2,
                         "is_open": t.readings.is_open,
                     },
                     "reasons_now": t.reasons_now,
@@ -1949,6 +1976,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                     "close_reason": t.close_reason,
                     "open_since": t.open_since.isoformat() if t.open_since else None,
                     "has_humidity": self.rooms[room_id].has_humidity,
+                    "has_co2": self.rooms[room_id].has_co2,
                     "window_mode": self.rooms[room_id].window_mode,
                     "automatic_opening": self.auto[room_id].as_dict()
                     if room_id in self.auto
@@ -1985,3 +2013,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
 
 def _round(value: float | None, digits: int = 2) -> float | None:
     return None if value is None else round(value, digits)
+
+
+def _ppm(value: float | None) -> int | None:
+    return None if value is None else round(value)
