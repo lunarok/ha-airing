@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.5.0 (2026-12-14)
+
+### English
+
+#### New
+
+- **Optional CO2 sensors per room** (`carbon_dioxide` device class, ppm). With several sensors, the highest value counts. A **CO2** sensor is added to the room device.
+- New airing reason **renew the air** (`co2`): an opportunity when CO2 reaches **1000 ppm**, whatever the outdoor humidity or temperature. Rain, night, delays, Ok and the room's people apply as for the other reasons; in the cold the proposal says 5 to 10 min and the cold maximum opening time applies.
+- New advice `open_to_ventilate` ("Open to renew the air"); drying wins when both apply.
+- **You can close** for an airing for stale air: CO2 below **800 ppm** (`co2_low`), CO2 no longer dropping (< 30 ppm in 10 min, `co2_plateau`), room getting cold while it is cold outside (`room_cold`), or the maximum opening time.
+- An opening is also **useful** when it lowered CO2 by 200 ppm. Journal entries and the `airing_opening_closed` event of rooms with CO2 add `co2_before`, `co2_after`, `co2_drop`; the summary shows "CO2 1450 → 720 ppm".
+- **Automatic mode**: "Renew the air" can be ticked in "Open automatically to" (opens at the open position). Never at night for CO2; the rain and wind safety still applies.
+- Three new thresholds: *Renew the air: CO2 from* (1000 ppm), *Close: CO2 below* (800 ppm, must be lower), *Useful opening: CO2 drop of* (200 ppm).
+- Lovelace card: CO2 value on the tile and the new advice. Diagnostics include the CO2 reading.
+
+#### Fixes
+
+- None.
+
+#### Breaking changes
+
+- None. Rooms without a CO2 sensor behave exactly as in 0.4 (same journal entries, same entities). An existing automatic room does not get "Renew the air" ticked by itself.
+
+### Français
+
+#### Nouveautés
+
+- **Capteurs de CO2 facultatifs par pièce** (classe `carbon_dioxide`, ppm). Avec plusieurs capteurs, la valeur la plus haute compte. Un capteur **CO2** est ajouté à l'appareil de la pièce.
+- Nouvelle raison d'aérer **renouveler l'air** (`co2`) : une occasion quand le CO2 atteint **1000 ppm**, quelles que soient l'humidité et la température extérieures. La pluie, la nuit, les délais, Ok et les personnes de la pièce s'appliquent comme pour les autres raisons ; par temps froid, la proposition dit 5 à 10 min et la durée maximale par temps froid s'applique.
+- Nouveau conseil `open_to_ventilate` (« Ouvrir pour renouveler l'air ») ; assécher l'emporte quand les deux s'appliquent.
+- **Tu peux refermer** pour une aération pour air confiné : CO2 sous **800 ppm** (`co2_low`), CO2 qui ne baisse plus (< 30 ppm en 10 min, `co2_plateau`), pièce qui se refroidit quand il fait froid dehors (`room_cold`), ou durée maximale d'ouverture.
+- Une ouverture est aussi **utile** si elle a baissé le CO2 de 200 ppm. Les entrées du journal et l'événement `airing_opening_closed` des pièces avec CO2 ajoutent `co2_before`, `co2_after`, `co2_drop` ; le résumé affiche « CO2 1450 → 720 ppm ».
+- **Mode automatique** : « Renouveler l'air » peut être coché dans « Ouvrir automatiquement pour » (ouverture à la position d'ouverture). Jamais la nuit pour le CO2 ; la sécurité pluie et vent s'applique toujours.
+- Trois nouveaux seuils : *Renouveler l'air : CO2 à partir de* (1000 ppm), *Refermer : CO2 sous* (800 ppm, doit être inférieur), *Ouverture utile : baisse du CO2 de* (200 ppm).
+- Carte Lovelace : valeur de CO2 sur la tuile et nouveau conseil. Les diagnostics incluent la mesure de CO2.
+
+#### Corrections
+
+- Aucune.
+
+#### Changements cassants
+
+- Aucun. Une pièce sans capteur de CO2 se comporte exactement comme en 0.4 (mêmes entrées de journal, mêmes entités). Une pièce déjà en automatique ne se voit pas cocher « Renouveler l'air » d'office.
+
 ## v0.4.0 (2026-12-14)
 
 ### English
