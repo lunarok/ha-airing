@@ -1,0 +1,45 @@
+# Aération (Airing) pour Home Assistant
+
+[English version](README.md)
+
+<img src="docs/brand/icon.svg" alt="Icône Aération" width="96" align="right">
+
+**Aération** dit, pièce par pièce, **quand aérer, pourquoi, et quand refermer**. Elle tient un **journal** des aérations (utiles, inutiles, occasions manquées) et fournit un bilan à lire chaque soir.
+
+- Calcule elle-même l'humidité absolue, l'excès d'humidité et le point de rosée (plus besoin d'une autre intégration).
+- Une **occasion** s'ouvre quand une pièce doit être **asséchée** (humide dedans, plus sec dehors) ou **rafraîchie** (chaud dedans, plus frais dehors), jamais la nuit ni sous la pluie.
+- Ne prévient **que les personnes présentes**, avec un bouton **Ok** qui fait taire le rappel pour toute la fenêtre d'aération.
+- Dit quand on **peut refermer**.
+- Plusieurs capteurs par pièce : moyennés, et les autres prennent le relais si l'un tombe en panne.
+- Journal persistant, action `airing.get_journal` avec un bilan prêt à lire.
+- Entièrement configurée depuis l'interface, en français et en anglais.
+
+## Installation
+
+HACS → Intégrations → ⋮ → Dépôts personnalisés → `https://github.com/lunarok/ha-airing` (Intégration), puis installer **Airing** et redémarrer Home Assistant. Détails dans [docs/fr/installation.md](docs/fr/installation.md).
+
+## Configuration
+
+Paramètres → Appareils et services → Ajouter une intégration → **Airing**. Ajoutez ensuite une **Pièce** par pièce depuis la page de l'intégration. Voir [docs/fr/configuration.md](docs/fr/configuration.md).
+
+## Documentation
+
+- [Installation](docs/fr/installation.md)
+- [Configuration](docs/fr/configuration.md)
+- [Entités](docs/fr/entities.md)
+- [Actions et événements](docs/fr/actions.md)
+- [Dépannage](docs/fr/troubleshooting.md)
+- [FAQ](docs/fr/faq.md)
+
+## Feuille de route
+
+| Version | Contenu |
+|---|---|
+| 0.1 | Pièces, calculs, occasions (assécher et rafraîchir), conseils, notifications de proposition et « tu peux refermer », boutons Ok, personnes présentes uniquement, plusieurs capteurs par pièce, journal persistant, `get_journal`, diagnostics, réparations |
+| 0.2 | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
+| 0.3 | Carte Lovelace |
+| 0.4 | Rafraîchissement d'été |
+
+## Licence
+
+Voir [LICENSE](LICENSE).

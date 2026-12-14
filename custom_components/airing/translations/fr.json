@@ -1,0 +1,443 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Extérieur et présence",
+        "description": "Les pièces s'ajoutent ensuite, depuis la page de l'intégration.",
+        "data": {
+          "outdoor_temperature": "Température extérieure",
+          "outdoor_humidity": "Humidité extérieure",
+          "outdoor_absolute_humidity": "Humidité absolue extérieure (facultatif)",
+          "rain": "Capteurs de pluie",
+          "persons": "Personnes",
+          "presence_zone": "Zone de la maison"
+        },
+        "data_description": {
+          "outdoor_temperature": "Un ou plusieurs capteurs. Avec plusieurs, la moyenne de ceux disponibles est utilisée.",
+          "outdoor_humidity": "Humidité relative, un ou plusieurs capteurs (moyenne et secours).",
+          "outdoor_absolute_humidity": "Utiliser des capteurs d'humidité absolue existants (g/m³) plutôt que le calcul.",
+          "rain": "Il pleut quand l'un d'eux est allumé. Aucune occasion pendant la pluie.",
+          "persons": "Personnes qui reçoivent les notifications quand elles sont à la maison. Vide : toutes les personnes dans la zone.",
+          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone."
+        }
+      },
+      "night": {
+        "title": "Nuit",
+        "description": "Pas d'occasion la nuit : elles sont proposées au matin.",
+        "data": {
+          "night_mode": "La nuit est"
+        },
+        "data_description": {
+          "night_mode": "Une plage horaire fixe, ou l'état d'une entité (par exemple un sélecteur de moment de la journée)."
+        }
+      },
+      "night_time": {
+        "title": "Plage horaire de nuit",
+        "data": {
+          "night_start": "Début",
+          "night_end": "Fin"
+        },
+        "data_description": {
+          "night_start": "La nuit commence à cette heure.",
+          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début)."
+        }
+      },
+      "night_entity": {
+        "title": "Nuit d'après une entité",
+        "data": {
+          "night_entity": "Entité",
+          "night_values": "Valeurs de nuit"
+        },
+        "data_description": {
+          "night_entity": "Un input_select, select, sensor ou input_text.",
+          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Les propositions ne vont qu'aux personnes présentes. Une action reçoit les variables title, message, tag, link, clear, actions, recipients et notify_services.",
+        "data": {
+          "notify_mode": "Envoyer par",
+          "notify_action": "Action",
+          "notify_data": "Données de l'action",
+          "dashboard_link": "Lien du tableau de bord"
+        },
+        "data_description": {
+          "notify_mode": "Application compagnon des personnes présentes (avec boutons Ok), votre propre action (un script), ou une notification Home Assistant.",
+          "notify_action": "Par exemple script.notifier_famille. Utilisée quand l'envoi se fait par une action.",
+          "notify_data": "Facultatif. Modèles qui associent les variables aux champs de votre script, par exemple titre: \"{{ title }}\". Vide : les variables sont passées telles quelles.",
+          "dashboard_link": "Ouvert en touchant la notification, par exemple /lovelace/aeration."
+        }
+      }
+    },
+    "error": {
+      "temperature_required": "Choisissez au moins un capteur de température.",
+      "humidity_required": "Choisissez au moins un capteur d'humidité.",
+      "invalid_night_range": "Le début et la fin doivent être différents.",
+      "night_values_required": "Indiquez au moins une valeur qui vaut « nuit ».",
+      "action_required": "Indiquez l'action à appeler.",
+      "unknown_action": "Cette action n'existe pas.",
+      "invalid_data": "Les données de l'action doivent être un dictionnaire."
+    },
+    "abort": {
+      "single_instance_allowed": "Aération est déjà configurée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages d'Aération",
+        "menu_options": {
+          "sensors": "Extérieur et présence",
+          "night": "Nuit",
+          "notifications": "Notifications",
+          "thresholds": "Seuils et délais"
+        }
+      },
+      "sensors": {
+        "title": "Extérieur et présence",
+        "data": {
+          "outdoor_temperature": "Température extérieure",
+          "outdoor_humidity": "Humidité extérieure",
+          "outdoor_absolute_humidity": "Humidité absolue extérieure (facultatif)",
+          "rain": "Capteurs de pluie",
+          "persons": "Personnes",
+          "presence_zone": "Zone de la maison"
+        },
+        "data_description": {
+          "outdoor_temperature": "Un ou plusieurs capteurs. Avec plusieurs, la moyenne de ceux disponibles est utilisée.",
+          "outdoor_humidity": "Humidité relative, un ou plusieurs capteurs (moyenne et secours).",
+          "outdoor_absolute_humidity": "Utiliser des capteurs d'humidité absolue existants (g/m³) plutôt que le calcul.",
+          "rain": "Il pleut quand l'un d'eux est allumé. Aucune occasion pendant la pluie.",
+          "persons": "Personnes qui reçoivent les notifications quand elles sont à la maison. Vide : toutes les personnes dans la zone.",
+          "presence_zone": "Quelqu'un est à la maison quand une personne est dans cette zone."
+        }
+      },
+      "night": {
+        "title": "Nuit",
+        "description": "Pas d'occasion la nuit : elles sont proposées au matin.",
+        "data": {
+          "night_mode": "La nuit est"
+        },
+        "data_description": {
+          "night_mode": "Une plage horaire fixe, ou l'état d'une entité (par exemple un sélecteur de moment de la journée)."
+        }
+      },
+      "night_time": {
+        "title": "Plage horaire de nuit",
+        "data": {
+          "night_start": "Début",
+          "night_end": "Fin"
+        },
+        "data_description": {
+          "night_start": "La nuit commence à cette heure.",
+          "night_end": "La nuit finit à cette heure (le lendemain si plus tôt que le début)."
+        }
+      },
+      "night_entity": {
+        "title": "Nuit d'après une entité",
+        "data": {
+          "night_entity": "Entité",
+          "night_values": "Valeurs de nuit"
+        },
+        "data_description": {
+          "night_entity": "Un input_select, select, sensor ou input_text.",
+          "night_values": "États de l'entité qui valent « nuit », exactement comme dans les outils de développement."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Les propositions ne vont qu'aux personnes présentes. Une action reçoit les variables title, message, tag, link, clear, actions, recipients et notify_services.",
+        "data": {
+          "notify_mode": "Envoyer par",
+          "notify_action": "Action",
+          "notify_data": "Données de l'action",
+          "dashboard_link": "Lien du tableau de bord"
+        },
+        "data_description": {
+          "notify_mode": "Application compagnon des personnes présentes (avec boutons Ok), votre propre action (un script), ou une notification Home Assistant.",
+          "notify_action": "Par exemple script.notifier_famille. Utilisée quand l'envoi se fait par une action.",
+          "notify_data": "Facultatif. Modèles qui associent les variables aux champs de votre script, par exemple titre: \"{{ title }}\". Vide : les variables sont passées telles quelles.",
+          "dashboard_link": "Ouvert en touchant la notification, par exemple /lovelace/aeration."
+        }
+      },
+      "thresholds": {
+        "title": "Seuils et délais",
+        "data": {
+          "cool_indoor_min": "Rafraîchir : intérieur au-dessus de",
+          "cool_delta": "Rafraîchir : extérieur plus frais d'au moins",
+          "dry_humidity_min": "Assécher : humidité relative à partir de",
+          "dry_excess_min": "Assécher : excès d'humidité à partir de",
+          "close_excess_max": "Refermer : excès sous",
+          "close_outdoor_max": "Refermer : extérieur sous",
+          "close_min_open": "Refermer : ouvert depuis au moins",
+          "delay_on": "Délai avant une occasion",
+          "delay_off": "Délai avant de la retirer",
+          "missed_min_duration": "Occasion manquée à partir de",
+          "useful_drop": "Ouverture utile : baisse de",
+          "short_airing_outdoor": "Aération courte sous",
+          "return_delay": "Délai après un retour",
+          "clear_time": "Effacer les notifications à"
+        },
+        "data_description": {
+          "cool_indoor_min": "Une occasion de rafraîchir demande une pièce plus chaude.",
+          "cool_delta": "L'extérieur doit être au plus l'intérieur moins cette valeur.",
+          "dry_humidity_min": "Humidité relative intérieure qui déclenche une occasion d'assécher.",
+          "dry_excess_min": "Humidité absolue intérieure moins extérieure.",
+          "close_excess_max": "Proposer de refermer quand l'excès passe sous cette valeur…",
+          "close_outdoor_max": "…et qu'il fait plus froid que cela dehors.",
+          "close_min_open": "Jamais de proposition de refermer avant ce délai.",
+          "delay_on": "Les conditions doivent durer aussi longtemps.",
+          "delay_off": "Les conditions doivent avoir disparu aussi longtemps.",
+          "missed_min_duration": "Une occasion aussi longue, tout fermé, compte comme manquée.",
+          "useful_drop": "Une ouverture est utile si elle a saisi une occasion ou baissé l'humidité absolue d'autant.",
+          "short_airing_outdoor": "Sous cette température extérieure, conseiller 5 à 10 min au lieu de 15 à 30 min.",
+          "return_delay": "Proposer à nouveau ce délai après le retour de quelqu'un.",
+          "clear_time": "La proposition de la veille est effacée partout à cette heure."
+        }
+      }
+    },
+    "error": {
+      "temperature_required": "Choisissez au moins un capteur de température.",
+      "humidity_required": "Choisissez au moins un capteur d'humidité.",
+      "invalid_night_range": "Le début et la fin doivent être différents.",
+      "night_values_required": "Indiquez au moins une valeur qui vaut « nuit ».",
+      "action_required": "Indiquez l'action à appeler.",
+      "unknown_action": "Cette action n'existe pas.",
+      "invalid_data": "Les données de l'action doivent être un dictionnaire."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Pièce",
+      "initiate_flow": {
+        "user": "Ajouter une pièce",
+        "reconfigure": "Modifier la pièce"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter une pièce",
+          "data": {
+            "name": "Nom",
+            "area": "Zone (pièce HA)",
+            "temperature": "Capteurs de température",
+            "humidity": "Capteurs d'humidité",
+            "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
+            "openings": "Ouvrants"
+          },
+          "data_description": {
+            "name": "Affiché dans les notifications et le journal.",
+            "area": "L'appareil de la pièce est placé dans cette zone.",
+            "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
+            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
+            "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou volets/fenêtres motorisés. La pièce est ouverte quand l'un d'eux l'est."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier la pièce",
+          "data": {
+            "name": "Nom",
+            "area": "Zone (pièce HA)",
+            "temperature": "Capteurs de température",
+            "humidity": "Capteurs d'humidité",
+            "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
+            "openings": "Ouvrants"
+          },
+          "data_description": {
+            "name": "Affiché dans les notifications et le journal.",
+            "area": "L'appareil de la pièce est placé dans cette zone.",
+            "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
+            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
+            "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou volets/fenêtres motorisés. La pièce est ouverte quand l'un d'eux l'est."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Indiquez un nom.",
+        "name_exists": "Une pièce porte déjà ce nom.",
+        "temperature_required": "Choisissez au moins un capteur de température.",
+        "humidity_required": "Choisissez au moins un capteur d'humidité."
+      },
+      "abort": {
+        "reconfigure_successful": "La pièce a été modifiée."
+      }
+    }
+  },
+  "selector": {
+    "night_mode": {
+      "options": {
+        "time": "Une plage horaire",
+        "entity": "L'état d'une entité"
+      }
+    },
+    "notify_mode": {
+      "options": {
+        "mobile_app": "Application compagnon des personnes présentes",
+        "action": "Une action (script)",
+        "persistent": "Notification Home Assistant"
+      }
+    },
+    "period": {
+      "options": {
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "custom": "Dates choisies"
+      }
+    }
+  },
+  "device": {
+    "house": {
+      "name": "Aération de la maison"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "opportunity": {
+        "name": "Occasion d'aérer",
+        "state_attributes": {
+          "reasons": {
+            "name": "Raisons"
+          },
+          "reason_text": {
+            "name": "Raison"
+          },
+          "since": {
+            "name": "Depuis"
+          },
+          "acknowledged": {
+            "name": "Acquittée"
+          }
+        }
+      },
+      "open": {
+        "name": "Ouvert",
+        "state_attributes": {
+          "since": {
+            "name": "Depuis"
+          }
+        }
+      },
+      "rain": {
+        "name": "Pluie"
+      },
+      "someone_home": {
+        "name": "Quelqu'un à la maison",
+        "state_attributes": {
+          "persons": {
+            "name": "Personnes"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "advice": {
+        "name": "Conseil",
+        "state": {
+          "open_to_cool": "Ouvrir pour rafraîchir",
+          "open_to_dry": "Ouvrir pour assécher",
+          "close": "Tu peux refermer",
+          "nothing": "Rien à faire"
+        }
+      },
+      "absolute_humidity": {
+        "name": "Humidité absolue"
+      },
+      "humidity_excess": {
+        "name": "Excès d'humidité"
+      },
+      "dew_point": {
+        "name": "Point de rosée"
+      },
+      "openings_today": {
+        "name": "Ouvertures aujourd'hui"
+      },
+      "useful_openings_today": {
+        "name": "Ouvertures utiles aujourd'hui"
+      },
+      "minutes_open_today": {
+        "name": "Temps ouvert aujourd'hui"
+      },
+      "missed_today": {
+        "name": "Occasions manquées aujourd'hui"
+      },
+      "last_drop": {
+        "name": "Dernière baisse d'humidité"
+      },
+      "outdoor_absolute_humidity": {
+        "name": "Humidité absolue extérieure"
+      }
+    },
+    "switch": {
+      "tracked": {
+        "name": "Suivi"
+      },
+      "suspend_notifications": {
+        "name": "Suspendre les notifications"
+      }
+    }
+  },
+  "services": {
+    "get_journal": {
+      "name": "Lire le journal",
+      "description": "Renvoie les ouvertures, les occasions manquées et un bilan prêt à lire.",
+      "fields": {
+        "period": {
+          "name": "Période",
+          "description": "Aujourd'hui (depuis minuit ou la dernière remise à zéro), hier, ou des dates choisies."
+        },
+        "start": {
+          "name": "Début",
+          "description": "Début d'une période choisie."
+        },
+        "end": {
+          "name": "Fin",
+          "description": "Fin d'une période choisie (maintenant si vide)."
+        },
+        "rooms": {
+          "name": "Pièces",
+          "description": "Noms des pièces. Toutes si vide."
+        }
+      }
+    },
+    "reset_journal": {
+      "name": "Remettre le journal à zéro",
+      "description": "Commence une nouvelle journée de journal : les compteurs du jour repartent de zéro.",
+      "fields": {
+        "all": {
+          "name": "Tout effacer",
+          "description": "Efface aussi toutes les entrées passées."
+        }
+      }
+    },
+    "evaluate": {
+      "name": "Réévaluer",
+      "description": "Réévalue toutes les pièces maintenant."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Aération n'est pas chargée."
+    },
+    "start_required": {
+      "message": "Une période choisie demande un début."
+    },
+    "invalid_period": {
+      "message": "La fin doit être après le début."
+    },
+    "unknown_room": {
+      "message": "Pièce inconnue : {room}."
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "Aération : entités introuvables",
+      "description": "Ces entités sont utilisées par Aération mais n'existent pas : {entities}. Modifiez les pièces ou les réglages."
+    },
+    "no_notify_target": {
+      "title": "Aération : personne ne peut être notifié",
+      "description": "Aucune personne configurée n'a de téléphone avec l'application compagnon. Les notifications passent par les notifications Home Assistant. Associez un téléphone à chaque personne, ou choisissez un autre mode d'envoi dans les réglages."
+    }
+  }
+}

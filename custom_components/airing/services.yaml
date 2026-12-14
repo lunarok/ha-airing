@@ -1,0 +1,30 @@
+get_journal:
+  fields:
+    period:
+      default: today
+      selector:
+        select:
+          translation_key: period
+          options:
+            - today
+            - yesterday
+            - custom
+    start:
+      selector:
+        datetime:
+    end:
+      selector:
+        datetime:
+    rooms:
+      selector:
+        text:
+          multiple: true
+
+reset_journal:
+  fields:
+    all:
+      default: false
+      selector:
+        boolean:
+
+evaluate:

@@ -1,0 +1,67 @@
+"""The Airing integration: when to air, why, and when to close."""
+
+from __future__ import annotations
+
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.typing import ConfigType
+
+from .const import DOMAIN
+from .coordinator import AiringConfigEntry, AiringCoordinator
+from .services import async_setup_services
+
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions."""
+    async_setup_services(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> bool:
+    """Set up Airing from a config entry."""
+    coordinator = AiringCoordinator(hass, entry)
+    await coordinator.async_setup()
+    entry.runtime_data = coordinator
+    await coordinator.async_config_entry_first_refresh()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    _assign_areas(hass, coordinator)
+    # Entities restore the room switches: evaluate again with their state.
+    await coordinator.async_evaluate()
+    return True
+
+
+def _assign_areas(hass: HomeAssistant, coordinator: AiringCoordinator) -> None:
+    """Put each room device in the area chosen for the room."""
+    dev_reg = dr.async_get(hass)
+    for room in coordinator.rooms.values():
+        if not room.area:
+            continue
+        device = dev_reg.async_get_device(identifiers={(DOMAIN, room.room_id)})
+        if device is not None and device.area_id != room.area:
+            dev_reg.async_update_device(device.id, area_id=room.area)
+
+
+async def _async_reload(hass: HomeAssistant, entry: AiringConfigEntry) -> None:
+    """Reload when options or rooms change."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> bool:
+    """Unload a config entry."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        await entry.runtime_data.async_shutdown()
+    return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> None:
+    """Delete the journal when the integration is removed."""
+    from .journal import Journal  # noqa: PLC0415
+
+    await Journal(hass, entry.entry_id).async_remove()

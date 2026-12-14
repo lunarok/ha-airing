@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag of the release to build
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build the zip and update the changelog
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Check that the tag matches the manifest
+        run: |
+          git fetch --tags --force
+          version=$(git show "$TAG:custom_components/airing/manifest.json" | python -c "import json,sys;print(json.load(sys.stdin)['version'])")
+          if [ "v${version}" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match manifest version ${version}."
+            exit 1
+          fi
+      - name: Build airing.zip
+        run: |
+          rm -rf build && mkdir build
+          git archive "$TAG" custom_components/airing | tar -x -C build
+          (cd build/custom_components/airing && zip -r "$GITHUB_WORKSPACE/airing.zip" . -x '__pycache__/*')
+      - name: Attach the zip to the release
+        run: gh release upload "$TAG" airing.zip --clobber
+      - name: Update CHANGELOG.md
+        run: |
+          gh release view "$TAG" --json body --jq .body > notes.md
+          python - <<'PY'
+          import datetime, os, pathlib
+          tag = os.environ["TAG"]
+          notes = pathlib.Path("notes.md").read_text(encoding="utf-8").strip()
+          notes = notes.replace("\n## ", "\n### ")
+          if notes.startswith("## "):
+              notes = "#" + notes
+          path = pathlib.Path("CHANGELOG.md")
+          current = path.read_text(encoding="utf-8") if path.exists() else "# Changelog\n"
+          if f"## {tag} " in current:
+              raise SystemExit(0)
+          head, _, rest = current.partition("\n")
+          section = f"## {tag} ({datetime.date.today().isoformat()})\n\n{notes}\n"
+          path.write_text(f"{head}\n\n{section}\n{rest.lstrip()}", encoding="utf-8")
+          PY
+          if git diff --quiet -- CHANGELOG.md; then
+            echo "CHANGELOG.md already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "Changelog for $TAG"
+          git push origin HEAD:main
