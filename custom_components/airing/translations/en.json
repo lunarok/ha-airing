@@ -1,0 +1,443 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Outdoor and presence",
+        "description": "Rooms are added afterwards, from the integration page.",
+        "data": {
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity",
+          "outdoor_absolute_humidity": "Outdoor absolute humidity (optional)",
+          "rain": "Rain sensors",
+          "persons": "People",
+          "presence_zone": "Home zone"
+        },
+        "data_description": {
+          "outdoor_temperature": "One or more sensors. With several, the average of the available ones is used.",
+          "outdoor_humidity": "Relative humidity, one or more sensors (average and fallback).",
+          "outdoor_absolute_humidity": "Use existing absolute humidity sensors (g/m³) instead of computing it.",
+          "rain": "It rains when any of them is on. No opportunity while it rains.",
+          "persons": "People who receive the notifications when they are at home. Empty: everyone in the zone.",
+          "presence_zone": "Someone is at home when a person is in this zone."
+        }
+      },
+      "night": {
+        "title": "Night",
+        "description": "No opportunity at night: opportunities are proposed in the morning.",
+        "data": {
+          "night_mode": "Night is"
+        },
+        "data_description": {
+          "night_mode": "A fixed time range, or the state of an entity (for example a time of day selector)."
+        }
+      },
+      "night_time": {
+        "title": "Night time range",
+        "data": {
+          "night_start": "Start",
+          "night_end": "End"
+        },
+        "data_description": {
+          "night_start": "Night starts at this time.",
+          "night_end": "Night ends at this time (the next day if earlier than the start)."
+        }
+      },
+      "night_entity": {
+        "title": "Night from an entity",
+        "data": {
+          "night_entity": "Entity",
+          "night_values": "Night values"
+        },
+        "data_description": {
+          "night_entity": "An input_select, select, sensor or input_text.",
+          "night_values": "States of the entity that mean night, exactly as shown in Developer tools."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Proposals go only to the people at home. An action receives the variables title, message, tag, link, clear, actions, recipients and notify_services.",
+        "data": {
+          "notify_mode": "Send with",
+          "notify_action": "Action",
+          "notify_data": "Action data",
+          "dashboard_link": "Dashboard link"
+        },
+        "data_description": {
+          "notify_mode": "Companion app of the people at home (with Ok buttons), your own action (a script), or a Home Assistant notification.",
+          "notify_action": "For example script.notify_family. Used when sending with an action.",
+          "notify_data": "Optional. Templates mapping the variables to your script's fields, for example titre: \"{{ title }}\". Empty: the variables are passed as they are.",
+          "dashboard_link": "Opened when tapping the notification, for example /lovelace/airing."
+        }
+      }
+    },
+    "error": {
+      "temperature_required": "Choose at least one temperature sensor.",
+      "humidity_required": "Choose at least one humidity sensor.",
+      "invalid_night_range": "Start and end must differ.",
+      "night_values_required": "Give at least one value that means night.",
+      "action_required": "Give the action to call.",
+      "unknown_action": "This action does not exist.",
+      "invalid_data": "Action data must be a mapping."
+    },
+    "abort": {
+      "single_instance_allowed": "Airing is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Airing settings",
+        "menu_options": {
+          "sensors": "Outdoor and presence",
+          "night": "Night",
+          "notifications": "Notifications",
+          "thresholds": "Thresholds and delays"
+        }
+      },
+      "sensors": {
+        "title": "Outdoor and presence",
+        "data": {
+          "outdoor_temperature": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity",
+          "outdoor_absolute_humidity": "Outdoor absolute humidity (optional)",
+          "rain": "Rain sensors",
+          "persons": "People",
+          "presence_zone": "Home zone"
+        },
+        "data_description": {
+          "outdoor_temperature": "One or more sensors. With several, the average of the available ones is used.",
+          "outdoor_humidity": "Relative humidity, one or more sensors (average and fallback).",
+          "outdoor_absolute_humidity": "Use existing absolute humidity sensors (g/m³) instead of computing it.",
+          "rain": "It rains when any of them is on. No opportunity while it rains.",
+          "persons": "People who receive the notifications when they are at home. Empty: everyone in the zone.",
+          "presence_zone": "Someone is at home when a person is in this zone."
+        }
+      },
+      "night": {
+        "title": "Night",
+        "description": "No opportunity at night: opportunities are proposed in the morning.",
+        "data": {
+          "night_mode": "Night is"
+        },
+        "data_description": {
+          "night_mode": "A fixed time range, or the state of an entity (for example a time of day selector)."
+        }
+      },
+      "night_time": {
+        "title": "Night time range",
+        "data": {
+          "night_start": "Start",
+          "night_end": "End"
+        },
+        "data_description": {
+          "night_start": "Night starts at this time.",
+          "night_end": "Night ends at this time (the next day if earlier than the start)."
+        }
+      },
+      "night_entity": {
+        "title": "Night from an entity",
+        "data": {
+          "night_entity": "Entity",
+          "night_values": "Night values"
+        },
+        "data_description": {
+          "night_entity": "An input_select, select, sensor or input_text.",
+          "night_values": "States of the entity that mean night, exactly as shown in Developer tools."
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Proposals go only to the people at home. An action receives the variables title, message, tag, link, clear, actions, recipients and notify_services.",
+        "data": {
+          "notify_mode": "Send with",
+          "notify_action": "Action",
+          "notify_data": "Action data",
+          "dashboard_link": "Dashboard link"
+        },
+        "data_description": {
+          "notify_mode": "Companion app of the people at home (with Ok buttons), your own action (a script), or a Home Assistant notification.",
+          "notify_action": "For example script.notify_family. Used when sending with an action.",
+          "notify_data": "Optional. Templates mapping the variables to your script's fields, for example titre: \"{{ title }}\". Empty: the variables are passed as they are.",
+          "dashboard_link": "Opened when tapping the notification, for example /lovelace/airing."
+        }
+      },
+      "thresholds": {
+        "title": "Thresholds and delays",
+        "data": {
+          "cool_indoor_min": "Cool: indoor above",
+          "cool_delta": "Cool: outdoor cooler by at least",
+          "dry_humidity_min": "Dry: relative humidity from",
+          "dry_excess_min": "Dry: humidity excess from",
+          "close_excess_max": "Close: excess below",
+          "close_outdoor_max": "Close: outdoor below",
+          "close_min_open": "Close: open for at least",
+          "delay_on": "Delay before an opportunity",
+          "delay_off": "Delay before ending it",
+          "missed_min_duration": "Missed opportunity from",
+          "useful_drop": "Useful opening: drop of",
+          "short_airing_outdoor": "Short airing below",
+          "return_delay": "Delay after coming home",
+          "clear_time": "Clear notifications at"
+        },
+        "data_description": {
+          "cool_indoor_min": "An opportunity to cool needs a warmer room.",
+          "cool_delta": "Outdoor must be at most indoor minus this value.",
+          "dry_humidity_min": "Indoor relative humidity that starts a drying opportunity.",
+          "dry_excess_min": "Indoor minus outdoor absolute humidity.",
+          "close_excess_max": "Suggest closing when the excess drops below this value…",
+          "close_outdoor_max": "…and it is colder than this outside.",
+          "close_min_open": "Never suggest closing before this delay.",
+          "delay_on": "Conditions must last this long.",
+          "delay_off": "Conditions must be gone this long.",
+          "missed_min_duration": "An opportunity this long with everything closed counts as missed.",
+          "useful_drop": "An opening is useful when it seized an opportunity or lowered absolute humidity this much.",
+          "short_airing_outdoor": "Below this outdoor temperature, advise 5 to 10 min instead of 15 to 30 min.",
+          "return_delay": "Propose again this long after someone comes home.",
+          "clear_time": "Yesterday's proposal is removed everywhere at this time."
+        }
+      }
+    },
+    "error": {
+      "temperature_required": "Choose at least one temperature sensor.",
+      "humidity_required": "Choose at least one humidity sensor.",
+      "invalid_night_range": "Start and end must differ.",
+      "night_values_required": "Give at least one value that means night.",
+      "action_required": "Give the action to call.",
+      "unknown_action": "This action does not exist.",
+      "invalid_data": "Action data must be a mapping."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add a room",
+        "reconfigure": "Change the room"
+      },
+      "step": {
+        "user": {
+          "title": "Add a room",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "temperature": "Temperature sensors",
+            "humidity": "Humidity sensors",
+            "absolute_humidity": "Absolute humidity sensors (optional)",
+            "openings": "Windows and doors"
+          },
+          "data_description": {
+            "name": "Shown in notifications and the journal.",
+            "area": "The room device is placed in this area.",
+            "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
+            "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
+            "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
+            "openings": "Contact sensors (on = open) or covers. The room is open when any of them is."
+          }
+        },
+        "reconfigure": {
+          "title": "Change the room",
+          "data": {
+            "name": "Name",
+            "area": "Area",
+            "temperature": "Temperature sensors",
+            "humidity": "Humidity sensors",
+            "absolute_humidity": "Absolute humidity sensors (optional)",
+            "openings": "Windows and doors"
+          },
+          "data_description": {
+            "name": "Shown in notifications and the journal.",
+            "area": "The room device is placed in this area.",
+            "temperature": "Several sensors are averaged; when one is unavailable the others are used.",
+            "humidity": "Relative humidity. Several sensors are averaged, with fallback.",
+            "absolute_humidity": "Use existing sensors (g/m³) instead of computing absolute humidity.",
+            "openings": "Contact sensors (on = open) or covers. The room is open when any of them is."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Give a name.",
+        "name_exists": "A room already has this name.",
+        "temperature_required": "Choose at least one temperature sensor.",
+        "humidity_required": "Choose at least one humidity sensor."
+      },
+      "abort": {
+        "reconfigure_successful": "The room was changed."
+      }
+    }
+  },
+  "selector": {
+    "night_mode": {
+      "options": {
+        "time": "A time range",
+        "entity": "The state of an entity"
+      }
+    },
+    "notify_mode": {
+      "options": {
+        "mobile_app": "Companion app of the people at home",
+        "action": "An action (script)",
+        "persistent": "Home Assistant notification"
+      }
+    },
+    "period": {
+      "options": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "custom": "Custom dates"
+      }
+    }
+  },
+  "device": {
+    "house": {
+      "name": "House airing"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "opportunity": {
+        "name": "Airing opportunity",
+        "state_attributes": {
+          "reasons": {
+            "name": "Reasons"
+          },
+          "reason_text": {
+            "name": "Reason"
+          },
+          "since": {
+            "name": "Since"
+          },
+          "acknowledged": {
+            "name": "Acknowledged"
+          }
+        }
+      },
+      "open": {
+        "name": "Open",
+        "state_attributes": {
+          "since": {
+            "name": "Since"
+          }
+        }
+      },
+      "rain": {
+        "name": "Rain"
+      },
+      "someone_home": {
+        "name": "Someone at home",
+        "state_attributes": {
+          "persons": {
+            "name": "People"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "advice": {
+        "name": "Advice",
+        "state": {
+          "open_to_cool": "Open to cool",
+          "open_to_dry": "Open to dry",
+          "close": "You can close",
+          "nothing": "Nothing to do"
+        }
+      },
+      "absolute_humidity": {
+        "name": "Absolute humidity"
+      },
+      "humidity_excess": {
+        "name": "Humidity excess"
+      },
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "openings_today": {
+        "name": "Openings today"
+      },
+      "useful_openings_today": {
+        "name": "Useful openings today"
+      },
+      "minutes_open_today": {
+        "name": "Time open today"
+      },
+      "missed_today": {
+        "name": "Missed opportunities today"
+      },
+      "last_drop": {
+        "name": "Last humidity drop"
+      },
+      "outdoor_absolute_humidity": {
+        "name": "Outdoor absolute humidity"
+      }
+    },
+    "switch": {
+      "tracked": {
+        "name": "Tracked"
+      },
+      "suspend_notifications": {
+        "name": "Suspend notifications"
+      }
+    }
+  },
+  "services": {
+    "get_journal": {
+      "name": "Get journal",
+      "description": "Returns the openings, the missed opportunities and a ready-to-read summary.",
+      "fields": {
+        "period": {
+          "name": "Period",
+          "description": "Today (since midnight or the last reset), yesterday, or custom dates."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of a custom period."
+        },
+        "end": {
+          "name": "End",
+          "description": "End of a custom period (now if empty)."
+        },
+        "rooms": {
+          "name": "Rooms",
+          "description": "Room names. All rooms if empty."
+        }
+      }
+    },
+    "reset_journal": {
+      "name": "Reset journal",
+      "description": "Starts a new journal day: today's counters go back to zero.",
+      "fields": {
+        "all": {
+          "name": "Delete everything",
+          "description": "Also delete all past entries."
+        }
+      }
+    },
+    "evaluate": {
+      "name": "Evaluate",
+      "description": "Evaluates every room now."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Airing is not loaded."
+    },
+    "start_required": {
+      "message": "A custom period needs a start."
+    },
+    "invalid_period": {
+      "message": "The end must be after the start."
+    },
+    "unknown_room": {
+      "message": "Unknown room: {room}."
+    }
+  },
+  "issues": {
+    "missing_entities": {
+      "title": "Airing: entities not found",
+      "description": "These entities are used by Airing but do not exist: {entities}. Change the rooms or the settings."
+    },
+    "no_notify_target": {
+      "title": "Airing: nobody can be notified",
+      "description": "No configured person has a phone with the companion app. Notifications fall back to Home Assistant notifications. Link a phone to each person, or choose another way to send in the settings."
+    }
+  }
+}

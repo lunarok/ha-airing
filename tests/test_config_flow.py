@@ -1,0 +1,242 @@
+"""Tests of the config flow, options flow and room subentries."""
+
+from __future__ import annotations
+
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import async_mock_service
+
+from custom_components.airing.const import DOMAIN, SUBENTRY_ROOM
+
+from .conftest import make_entry, room_data
+
+SENSORS = {
+    "outdoor_temperature": ["sensor.outdoor_temperature"],
+    "outdoor_humidity": ["sensor.outdoor_humidity"],
+    "rain": [],
+    "persons": ["person.resident_a"],
+    "presence_zone": "zone.home",
+}
+
+
+async def test_full_flow_time_night(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {**SENSORS, "outdoor_temperature": [], "outdoor_humidity": []},
+    )
+    assert result["errors"] == {
+        "outdoor_temperature": "temperature_required",
+        "outdoor_humidity": "humidity_required",
+    }
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], SENSORS)
+    assert result["step_id"] == "night"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"night_mode": "time"}
+    )
+    assert result["step_id"] == "night_time"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"night_start": "22:00:00", "night_end": "22:00:00"}
+    )
+    assert result["errors"] == {"base": "invalid_night_range"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"night_start": "22:00:00", "night_end": "07:00:00"}
+    )
+    assert result["step_id"] == "notifications"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"notify_mode": "action"}
+    )
+    assert result["errors"] == {"notify_action": "action_required"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"notify_mode": "action", "notify_action": "script.nope"}
+    )
+    assert result["errors"] == {"notify_action": "unknown_action"}
+    async_mock_service(hass, "script", "notify_family")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "notify_mode": "action",
+            "notify_action": " script.notify_family ",
+            "dashboard_link": "",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {}
+    options = result["options"]
+    assert options["notify_action"] == "script.notify_family"
+    assert "dashboard_link" not in options
+    assert options["night_end"] == "07:00:00"
+
+
+async def test_flow_entity_night_and_single_instance(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], SENSORS)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"night_mode": "entity"}
+    )
+    assert result["step_id"] == "night_entity"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"night_entity": "input_select.time_of_day", "night_values": [" "]},
+    )
+    assert result["errors"] == {"night_values": "night_values_required"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"night_entity": "input_select.time_of_day", "night_values": ["Night "]},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"notify_mode": "persistent", "notify_data": {"a": 1}}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"]["night_values"] == ["Night"]
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+
+
+async def test_options_flow(hass: HomeAssistant) -> None:
+    async_mock_service(hass, "script", "notify_test")
+    entry = make_entry(1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "thresholds"}
+    )
+    assert result["step_id"] == "thresholds"
+    defaults = {key.schema: key.default() for key in result["data_schema"].schema}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**defaults, "dry_humidity_min": 65}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["dry_humidity_min"] == 65
+    assert entry.runtime_data.thresholds.dry_humidity_min == 65
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "sensors"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**SENSORS, "outdoor_temperature": []}
+    )
+    assert result["errors"] == {"outdoor_temperature": "temperature_required"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], SENSORS
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "night"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_mode": "entity"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_entity": "input_select.x", "night_values": []}
+    )
+    assert result["errors"] == {"night_values": "night_values_required"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_entity": "input_select.x", "night_values": ["N"]}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["night_mode"] == "entity"
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "night"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_mode": "time"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_start": "01:00:00", "night_end": "01:00:00"}
+    )
+    assert result["errors"] == {"base": "invalid_night_range"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"night_start": "23:00:00", "night_end": "06:00:00"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "notifications"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"notify_mode": "action", "notify_action": "bad"}
+    )
+    assert result["errors"] == {"notify_action": "unknown_action"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"notify_mode": "mobile_app", "dashboard_link": "/x"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "notify_action" not in entry.options
+    assert entry.options["dashboard_link"] == "/x"
+
+
+async def test_room_subentry(hass: HomeAssistant) -> None:
+    async_mock_service(hass, "script", "notify_test")
+    entry = make_entry(1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_ROOM), context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {**room_data("bedroom", 5), "temperature": [], "humidity": []},
+    )
+    assert result["errors"] == {
+        "name": "name_exists",
+        "temperature": "temperature_required",
+        "humidity": "humidity_required",
+    }
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**room_data("  ", 5)}
+    )
+    assert result["errors"] == {"name": "name_required"}
+    data = room_data("Office", 5)
+    data.pop("area", None)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], data
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert len(entry.subentries) == 2
+    assert len(entry.runtime_data.rooms) == 2
+
+    room_id = next(i for i, s in entry.subentries.items() if s.title == "Office")
+    result = await entry.start_subentry_reconfigure_flow(hass, room_id)
+    assert result["step_id"] == "reconfigure"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**data, "name": "Bedroom"}
+    )
+    assert result["errors"] == {"name": "name_exists"}
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {**data, "name": "Study"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.subentries[room_id].title == "Study"
+    assert entry.runtime_data.rooms[room_id].name == "Study"

@@ -1,0 +1,61 @@
+name: Release on merge
+
+# Every PR merged into main produces a release. A release created with
+# GITHUB_TOKEN does not trigger `on: release` workflows, so the release
+# workflow is called directly (workflow_call) instead of relying on that event.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag and create the release
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - id: version
+        name: Read the version
+        run: |
+          version=$(python -c "import json;print(json.load(open('custom_components/airing/manifest.json'))['version'])")
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+      - name: Fail if the tag exists
+        run: |
+          if git rev-parse "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::Tag ${{ steps.version.outputs.tag }} already exists: bump manifest.json."
+            exit 1
+          fi
+      - name: Release notes from the PR
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python scripts/check_pr_notes.py --extract > release-notes.md
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "$TAG" "${{ github.event.pull_request.merge_commit_sha }}"
+          git push origin "$TAG"
+          gh release create "$TAG" --title "$TAG" --notes-file release-notes.md --verify-tag
+
+  release:
+    name: Build and publish
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write

@@ -1,0 +1,43 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "opportunity": {
+        "default": "mdi:weather-windy",
+        "state": { "off": "mdi:window-closed-variant" }
+      },
+      "rain": { "default": "mdi:weather-rainy" },
+      "someone_home": { "default": "mdi:home-account" }
+    },
+    "sensor": {
+      "advice": {
+        "default": "mdi:window-open-variant",
+        "state": {
+          "open_to_cool": "mdi:snowflake-thermometer",
+          "open_to_dry": "mdi:water-off",
+          "close": "mdi:window-closed-variant",
+          "nothing": "mdi:check"
+        }
+      },
+      "absolute_humidity": { "default": "mdi:water" },
+      "humidity_excess": { "default": "mdi:water-plus" },
+      "openings_today": { "default": "mdi:counter" },
+      "useful_openings_today": { "default": "mdi:check-circle-outline" },
+      "minutes_open_today": { "default": "mdi:timer-outline" },
+      "missed_today": { "default": "mdi:alert-circle-outline" },
+      "last_drop": { "default": "mdi:water-minus" },
+      "outdoor_absolute_humidity": { "default": "mdi:water-outline" }
+    },
+    "switch": {
+      "tracked": { "default": "mdi:eye", "state": { "off": "mdi:eye-off" } },
+      "suspend_notifications": {
+        "default": "mdi:bell",
+        "state": { "on": "mdi:bell-off" }
+      }
+    }
+  },
+  "services": {
+    "get_journal": { "service": "mdi:notebook-outline" },
+    "reset_journal": { "service": "mdi:notebook-remove-outline" },
+    "evaluate": { "service": "mdi:refresh" }
+  }
+}
