@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.4.0 (2026-12-14)
+
+### English
+
+#### New
+
+- **Lovelace card** `custom:airing-card`, loaded automatically by the integration (versioned static path, no Lovelace resource to add), listed in "Add card", with a visual editor, in English and French.
+- One tile per room: open/closed and since when, colored advice with its reason and values, temperature, humidity, absolute humidity inside and outside, excess. A room without a humidity sensor shows its temperature only.
+- Rooms with motorized windows: window mode selector (Notify, Automatic, Off); during an automatic opening, its position, reason and planned closing time; **Ok**, **Open** and **Close** buttons like on the notifications (Open is refused in the rain or strong wind).
+- House banner: outdoor temperature, rain, gusts, night, someone home, forgotten windows, night cooling, and the night cooling and notification switches.
+- Today's journal: a timeline per room (openings, automatic openings striped, current opportunity, missed opportunities), a one-line summary and the last openings with their effect.
+- Options: `entry`, `title`, `rooms` (list and order), `show_house`, `show_journal`, `compact`. Documentation: `docs/en/card.md`.
+- Websocket commands for the card: `airing/subscribe`, `airing/card_data`, `airing/room_action`, `airing/set_window_mode`.
+
+#### Fixes
+
+- None.
+
+#### Breaking changes
+
+- None.
+
+### Français
+
+#### Nouveautés
+
+- **Carte Lovelace** `custom:airing-card`, chargée automatiquement par l'intégration (chemin statique versionné, aucune ressource Lovelace à ajouter), présente dans « Ajouter une carte », avec un éditeur visuel, en français et en anglais.
+- Une tuile par pièce : ouverte ou fermée et depuis quand, conseil en couleur avec sa raison et ses valeurs, température, humidité, humidité absolue dedans et dehors, excès. Une pièce sans capteur d'humidité n'affiche que sa température.
+- Pièces à fenêtres motorisées : sélecteur de mode (Notification, Automatique, Désactivé) ; pendant une ouverture automatique, sa position, sa raison et l'heure de fermeture prévue ; boutons **Ok**, **Ouvrir** et **Fermer** comme sur les notifications (Ouvrir est refusé sous la pluie ou par vent fort).
+- Bandeau maison : température extérieure, pluie, rafales, nuit, présence, fenêtres oubliées, rafraîchissement de nuit, et les interrupteurs du rafraîchissement de nuit et des notifications.
+- Journal du jour : une frise par pièce (ouvertures, ouvertures automatiques rayées, occasion en cours, occasions manquées), un bilan en une ligne et les dernières ouvertures avec leur effet.
+- Options : `entry`, `title`, `rooms` (liste et ordre), `show_house`, `show_journal`, `compact`. Documentation : `docs/fr/card.md`.
+- Commandes websocket pour la carte : `airing/subscribe`, `airing/card_data`, `airing/room_action`, `airing/set_window_mode`.
+
+#### Corrections
+
+- Aucune.
+
+#### Changements cassants
+
+- Aucun.
+
 ## v0.3.0 (2026-12-14)
 
 ### English
