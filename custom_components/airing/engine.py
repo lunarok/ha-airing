@@ -25,6 +25,7 @@ from .const import (
     CLOSE_REASON_OUTDOOR_WARMER,
     CLOSE_REASON_RAIN,
     CLOSE_REASON_ROOM_COLD,
+    CLOSE_REASON_TOO_LONG,
     CONF_CLOSE_COOL_MARGIN,
     CONF_CLOSE_EXCESS_MAX,
     CONF_CLOSE_MIN_OPEN,
@@ -40,6 +41,7 @@ from .const import (
     CONF_DRY_HUMIDITY_MIN,
     CONF_MISSED_MIN_DURATION,
     CONF_USEFUL_DROP,
+    CONF_USEFUL_TEMPERATURE_DROP,
     DEFAULTS,
     REASON_COOL,
     REASON_DRY,
@@ -73,6 +75,7 @@ class Thresholds:
         minutes=float(DEFAULTS[CONF_MISSED_MIN_DURATION])
     )
     useful_drop: float = float(DEFAULTS[CONF_USEFUL_DROP])
+    useful_temperature_drop: float = float(DEFAULTS[CONF_USEFUL_TEMPERATURE_DROP])
 
     @classmethod
     def from_options(cls, options: dict[str, Any]) -> Thresholds:
@@ -100,6 +103,7 @@ class Thresholds:
             delay_off=minutes(CONF_DELAY_OFF),
             missed_min_duration=minutes(CONF_MISSED_MIN_DURATION),
             useful_drop=num(CONF_USEFUL_DROP),
+            useful_temperature_drop=num(CONF_USEFUL_TEMPERATURE_DROP),
         )
 
 
@@ -124,15 +128,17 @@ class RoomReadings:
     dew_point: float | None = None
     is_open: bool | None = False
     comfort: dict[str, Any] = field(default_factory=dict)
+    # False for a room with temperature sensors only: it can only cool.
+    has_humidity: bool = True
 
     @property
     def known(self) -> bool:
         """Return True when the room can be evaluated."""
-        return (
-            self.temperature is not None
-            and self.humidity is not None
-            and self.absolute_humidity is not None
-        )
+        if self.temperature is None:
+            return False
+        if not self.has_humidity:
+            return True
+        return self.humidity is not None and self.absolute_humidity is not None
 
     def excess(self, outdoor: OutdoorReadings) -> float | None:
         """Return the humidity excess over outdoor, in g/m³."""
@@ -147,11 +153,12 @@ def compute_reasons(
     """Return the reasons to air the room right now, ignoring blockers."""
     if not room.known:
         return []
-    assert room.temperature is not None and room.humidity is not None
+    assert room.temperature is not None
     reasons: list[str] = []
     excess = room.excess(outdoor)
     if (
         excess is not None
+        and room.humidity is not None
         and room.humidity >= th.dry_humidity_min
         and excess >= th.dry_excess_min
     ):
@@ -219,11 +226,21 @@ class RoomTracker:
         *,
         night: bool,
         tracked: bool,
+        night_reasons: list[str] | None = None,
+        max_open: timedelta | None = None,
     ) -> list[RoomEvent]:
-        """Evaluate the room and return what happened."""
+        """Evaluate the room and return what happened.
+
+        night_reasons: the reasons still allowed at night (a room that opens
+        its windows by itself to cool at night). max_open: how long the room
+        may stay open before "you can close" (None: no limit).
+        """
         events: list[RoomEvent] = []
         self.readings = readings
         self.reasons_now = compute_reasons(readings, outdoor, th)
+        if night and night_reasons:
+            self.reasons_now = [r for r in self.reasons_now if r in night_reasons]
+            night = False
 
         # Openings. An unknown position (sensors not ready) keeps the last one.
         if readings.is_open is None:
@@ -302,7 +319,7 @@ class RoomTracker:
         # Advice
         if readings.is_open and self.opening is not None:
             self._add_sample(now, readings)
-        self.advice = self._advice(now, readings, outdoor, th)
+        self.advice = self._advice(now, readings, outdoor, th, max_open)
         if self.advice == ADVICE_CLOSE and self.close_advised_at is None:
             self.close_advised_at = now
         return events
@@ -313,9 +330,10 @@ class RoomTracker:
         readings: RoomReadings,
         outdoor: OutdoorReadings,
         th: Thresholds,
+        max_open: timedelta | None,
     ) -> str | None:
         if readings.is_open:
-            self.close_reason = self._close_reason(now, readings, outdoor, th)
+            self.close_reason = self._close_reason(now, readings, outdoor, th, max_open)
             if self.close_reason is not None:
                 return ADVICE_CLOSE
         else:
@@ -355,13 +373,15 @@ class RoomTracker:
         readings: RoomReadings,
         outdoor: OutdoorReadings,
         th: Thresholds,
+        max_open: timedelta | None = None,
     ) -> str | None:
         """Return why the open room can be closed, or None.
 
         The rule follows the reason the window was opened for: drying ends
         when the air is dry, cooling when the room is cool or the outdoor air
-        no longer helps. Once given (rain aside), the advice stays until the
-        window is closed.
+        no longer helps. A window open longer than the room's maximum duration
+        is always worth a reminder. Once given (rain aside), the advice stays
+        until the window is closed.
         """
         if outdoor.raining:
             return CLOSE_REASON_RAIN
@@ -370,6 +390,19 @@ class RoomTracker:
         since = self.open_since
         if since is None or now - since < th.close_min_open:
             return None
+        why = self._done_reason(now, readings, outdoor, th)
+        if why is None and max_open is not None and now - since >= max_open:
+            return CLOSE_REASON_TOO_LONG
+        return why
+
+    def _done_reason(
+        self,
+        now: datetime,
+        readings: RoomReadings,
+        outdoor: OutdoorReadings,
+        th: Thresholds,
+    ) -> str | None:
+        """Return why the airing did its job, or None."""
         reasons = list(self.opening.get("reasons", [])) if self.opening else []
         if not reasons:
             return self._unplanned_close_reason(readings, outdoor, th)
@@ -494,9 +527,19 @@ class RoomTracker:
         drop = None
         if before is not None and after is not None:
             drop = round(before - after, 2)
-        useful = bool(opening.get("opportunity")) or (
-            drop is not None and drop >= th.useful_drop
-        )
+        temperature_before = opening.get("temperature_before")
+        temperature_drop = None
+        if temperature_before is not None and readings.temperature is not None:
+            temperature_drop = round(temperature_before - readings.temperature, 2)
+        if readings.has_humidity:
+            effective = drop is not None and drop >= th.useful_drop
+        else:
+            # Without humidity, the room can only cool: judged on temperature.
+            effective = (
+                temperature_drop is not None
+                and temperature_drop >= th.useful_temperature_drop
+            )
+        useful = bool(opening.get("opportunity")) or effective
         duration = now - opening["start_dt"]
         return RoomEvent(
             "closed",
@@ -512,8 +555,10 @@ class RoomTracker:
                 "opportunity": bool(opening.get("opportunity")),
                 "reasons": list(opening.get("reasons", [])),
                 "drop": drop,
+                "temperature_drop": temperature_drop,
                 "useful": useful,
                 "tracked": bool(opening.get("tracked", True)),
+                "automatic": bool(opening.get("automatic", False)),
             },
         )
 

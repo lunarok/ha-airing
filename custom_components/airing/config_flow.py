@@ -19,6 +19,10 @@ import voluptuous as vol
 from .const import (
     CONF_ABSOLUTE_HUMIDITY,
     CONF_AREA,
+    CONF_AUTO_COVERS,
+    CONF_AUTO_REASONS,
+    CONF_BLOCKER_STATES,
+    CONF_BLOCKERS,
     CONF_CLEAR_TIME,
     CONF_CLOSE_COOL_MARGIN,
     CONF_CLOSE_EXCESS_MAX,
@@ -28,6 +32,7 @@ from .const import (
     CONF_COMFORT_MIN,
     CONF_COOL_DELTA,
     CONF_COOL_INDOOR_MIN,
+    CONF_COOL_POSITION,
     CONF_COOLING_CLOSE_DELTA,
     CONF_COOLING_COVERS,
     CONF_COOLING_DELTA,
@@ -43,6 +48,7 @@ from .const import (
     CONF_DELAY_ON,
     CONF_DRY_EXCESS_MIN,
     CONF_DRY_HUMIDITY_MIN,
+    CONF_DRY_POSITION,
     CONF_EXTRA_WINDOWS,
     CONF_FORGOTTEN_COLD_AFTER,
     CONF_FORGOTTEN_COLD_OUTDOOR,
@@ -51,6 +57,8 @@ from .const import (
     CONF_GUST_CLOSE,
     CONF_GUST_OPEN_MAX,
     CONF_HUMIDITY,
+    CONF_MAX_DURATION,
+    CONF_MAX_DURATION_COLD,
     CONF_MISSED_MIN_DURATION,
     CONF_NAME,
     CONF_NIGHT_END,
@@ -59,8 +67,11 @@ from .const import (
     CONF_NIGHT_START,
     CONF_NIGHT_VALUES,
     CONF_NOTIFY_ACTION,
+    CONF_NOTIFY_AUTOMATIC,
+    CONF_NOTIFY_AWAY,
     CONF_NOTIFY_DATA,
     CONF_NOTIFY_MODE,
+    CONF_OPEN_AT_NIGHT,
     CONF_OPEN_POSITION,
     CONF_OPENINGS,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
@@ -70,10 +81,13 @@ from .const import (
     CONF_PRESENCE_ZONE,
     CONF_RAIN,
     CONF_RETURN_DELAY,
+    CONF_ROOM_RAIN,
     CONF_SHORT_AIRING_OUTDOOR,
     CONF_TEMPERATURE,
     CONF_USEFUL_DROP,
+    CONF_USEFUL_TEMPERATURE_DROP,
     CONF_WIND_GUST,
+    CONF_WINDOW_MODE,
     DEFAULTS,
     DOMAIN,
     NIGHT_MODE_ENTITY,
@@ -81,7 +95,12 @@ from .const import (
     NOTIFY_MODE_ACTION,
     NOTIFY_MODE_MOBILE_APP,
     NOTIFY_MODE_PERSISTENT,
+    REASON_COOL,
+    REASON_DRY,
     SUBENTRY_ROOM,
+    WINDOW_MODE_AUTOMATIC,
+    WINDOW_MODE_NOTIFY,
+    WINDOW_MODES,
 )
 
 TITLE = "Airing"
@@ -288,6 +307,7 @@ THRESHOLD_FIELDS: list[tuple[str, selector.Selector]] = [
     (CONF_DELAY_OFF, _number(0, 120, 1, "min")),
     (CONF_MISSED_MIN_DURATION, _number(0, 240, 1, "min")),
     (CONF_USEFUL_DROP, _number(0, 5, 0.1, "g/m³")),
+    (CONF_USEFUL_TEMPERATURE_DROP, _number(0, 5, 0.1, "°C")),
     (CONF_SHORT_AIRING_OUTDOOR, _number(-10, 30, 0.5, "°C")),
     (CONF_RETURN_DELAY, _number(0, 120, 1, "min")),
 ]
@@ -397,6 +417,7 @@ class AiringConfigFlow(ConfigFlow, domain=DOMAIN):
     """Create the Airing entry."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize."""
@@ -649,7 +670,7 @@ def _room_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_TEMPERATURE, default=values.get(CONF_TEMPERATURE, [])
             ): _entities("sensor", "temperature"),
-            vol.Required(CONF_HUMIDITY, default=values.get(CONF_HUMIDITY, [])): (
+            vol.Optional(CONF_HUMIDITY, default=values.get(CONF_HUMIDITY, [])): (
                 _entities("sensor", "humidity")
             ),
             vol.Optional(
@@ -658,19 +679,131 @@ def _room_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(CONF_OPENINGS, default=values.get(CONF_OPENINGS, [])): (
                 _entities(["binary_sensor", "cover"])
             ),
-            vol.Required(
-                CONF_OPEN_POSITION,
-                default=values.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION]),
-            ): _number(1, 100, 1, "%"),
+            vol.Optional(CONF_ROOM_RAIN, default=values.get(CONF_ROOM_RAIN, [])): (
+                _entities("binary_sensor")
+            ),
             vol.Optional(CONF_PERSONS, default=values.get(CONF_PERSONS, [])): (
                 _entities("person")
             ),
+            vol.Required(
+                CONF_NOTIFY_AWAY, default=bool(values.get(CONF_NOTIFY_AWAY, False))
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_MAX_DURATION,
+                default=values.get(CONF_MAX_DURATION, DEFAULTS[CONF_MAX_DURATION]),
+            ): _number(0, 480, 1, "min"),
+            vol.Required(
+                CONF_MAX_DURATION_COLD,
+                default=values.get(
+                    CONF_MAX_DURATION_COLD, DEFAULTS[CONF_MAX_DURATION_COLD]
+                ),
+            ): _number(0, 480, 1, "min"),
         }
     )
 
 
+def _slider() -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=1,
+            max=100,
+            step=1,
+            unit_of_measurement="%",
+            mode=selector.NumberSelectorMode.SLIDER,
+        )
+    )
+
+
+def _windows_schema(
+    hass: HomeAssistant, values: dict[str, Any], covers: list[str]
+) -> vol.Schema:
+    def name(entity_id: str) -> str:
+        state = hass.states.get(entity_id)
+        return str(state.name) if state is not None else entity_id
+
+    reasons = (
+        [REASON_COOL]
+        if not values.get(CONF_HUMIDITY)
+        else [
+            REASON_DRY,
+            REASON_COOL,
+        ]
+    )
+    chosen = [c for c in values.get(CONF_AUTO_COVERS, []) if c in covers]
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_WINDOW_MODE,
+                default=values.get(CONF_WINDOW_MODE, WINDOW_MODE_NOTIFY),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=WINDOW_MODES, translation_key=CONF_WINDOW_MODE
+                )
+            ),
+            vol.Optional(CONF_AUTO_COVERS, default=chosen or covers): (
+                selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(value=c, label=name(c))
+                            for c in covers
+                        ],
+                        multiple=True,
+                    )
+                )
+            ),
+            vol.Required(
+                CONF_OPEN_POSITION,
+                default=values.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION]),
+            ): _slider(),
+            vol.Optional(
+                CONF_DRY_POSITION,
+                description={"suggested_value": values.get(CONF_DRY_POSITION)},
+            ): _number(1, 100, 1, "%"),
+            vol.Optional(
+                CONF_COOL_POSITION,
+                description={"suggested_value": values.get(CONF_COOL_POSITION)},
+            ): _number(1, 100, 1, "%"),
+            vol.Optional(
+                CONF_AUTO_REASONS,
+                default=[
+                    r for r in values.get(CONF_AUTO_REASONS, reasons) if r in reasons
+                ],
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=reasons,
+                    multiple=True,
+                    translation_key=CONF_AUTO_REASONS,
+                )
+            ),
+            vol.Optional(CONF_BLOCKERS, default=values.get(CONF_BLOCKERS, [])): (
+                selector.EntitySelector(selector.EntitySelectorConfig(multiple=True))
+            ),
+            vol.Optional(
+                CONF_BLOCKER_STATES, default=values.get(CONF_BLOCKER_STATES, [])
+            ): selector.TextSelector(selector.TextSelectorConfig(multiple=True)),
+            vol.Required(
+                CONF_OPEN_AT_NIGHT, default=bool(values.get(CONF_OPEN_AT_NIGHT, False))
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_NOTIFY_AUTOMATIC,
+                default=bool(values.get(CONF_NOTIFY_AUTOMATIC, True)),
+            ): selector.BooleanSelector(),
+        }
+    )
+
+
+def _covers(data: dict[str, Any]) -> list[str]:
+    return [e for e in data.get(CONF_OPENINGS, []) if e.startswith("cover.")]
+
+
 class RoomSubentryFlow(ConfigSubentryFlow):
-    """Add or change a room."""
+    """Add or change a room: sensors, then its motorized windows if any."""
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self._data: dict[str, Any] = {}
+        self._previous: dict[str, Any] = {}
+        self._reconfiguring = False
 
     def _validate(
         self, user_input: dict[str, Any], current_id: str | None = None
@@ -685,9 +818,20 @@ class RoomSubentryFlow(ConfigSubentryFlow):
                 errors[CONF_NAME] = "name_exists"
         if not user_input.get(CONF_TEMPERATURE):
             errors[CONF_TEMPERATURE] = "temperature_required"
-        if not user_input.get(CONF_HUMIDITY):
-            errors[CONF_HUMIDITY] = "humidity_required"
+        if user_input.get(CONF_ABSOLUTE_HUMIDITY) and not user_input.get(CONF_HUMIDITY):
+            errors[CONF_ABSOLUTE_HUMIDITY] = "humidity_for_absolute"
         return errors
+
+    def _finish(self) -> SubentryFlowResult:
+        data = self._data
+        if self._reconfiguring:
+            return self.async_update_and_abort(
+                self._get_entry(),
+                self._get_reconfigure_subentry(),
+                title=data[CONF_NAME],
+                data=data,
+            )
+        return self.async_create_entry(title=data[CONF_NAME], data=data)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -697,9 +841,8 @@ class RoomSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             errors = self._validate(user_input)
             if not errors:
-                return self.async_create_entry(
-                    title=user_input[CONF_NAME], data=user_input
-                )
+                self._data = dict(user_input)
+                return await self.async_step_windows()
         return self.async_show_form(
             step_id="user",
             data_schema=_room_schema(user_input or {}),
@@ -711,18 +854,48 @@ class RoomSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Change a room."""
         subentry = self._get_reconfigure_subentry()
+        self._reconfiguring = True
+        self._previous = dict(subentry.data)
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = self._validate(user_input, subentry.subentry_id)
             if not errors:
-                return self.async_update_and_abort(
-                    self._get_entry(),
-                    subentry,
-                    title=user_input[CONF_NAME],
-                    data=user_input,
-                )
+                self._data = dict(user_input)
+                return await self.async_step_windows()
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_room_schema(user_input or dict(subentry.data)),
+            data_schema=_room_schema(user_input or self._previous),
+            errors=errors,
+        )
+
+    async def async_step_windows(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Motorized windows of the room: by notification or automatic."""
+        covers = _covers(self._data)
+        if not covers:
+            return self._finish()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get(
+                CONF_WINDOW_MODE
+            ) == WINDOW_MODE_AUTOMATIC and not user_input.get(CONF_AUTO_REASONS):
+                errors[CONF_AUTO_REASONS] = "reasons_required"
+            else:
+                values = dict(user_input)
+                values[CONF_BLOCKER_STATES] = [
+                    v.strip() for v in values.get(CONF_BLOCKER_STATES, []) if v.strip()
+                ]
+                for key in (CONF_OPEN_POSITION, CONF_DRY_POSITION, CONF_COOL_POSITION):
+                    if values.get(key):
+                        values[key] = int(values[key])
+                    else:
+                        values.pop(key, None)
+                self._data.update(values)
+                return self._finish()
+        values = {**self._previous, **self._data, **(user_input or {})}
+        return self.async_show_form(
+            step_id="windows",
+            data_schema=_windows_schema(self.hass, values, covers),
             errors=errors,
         )

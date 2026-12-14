@@ -9,7 +9,8 @@
 - Computes absolute humidity, humidity excess, dew point and **every comfort value** of the Thermal Comfort integration (heat index, humidex, frost point and frost risk, perceptions…), indoors and outdoors: no extra integration needed.
 - An **opportunity** opens when a room needs **drying** (humid inside, drier outside) or **cooling** (hot inside, cooler outside), never at night or in the rain.
 - Notifies **only the people at home**, with an **Ok** button that silences the reminder for the whole airing window. Each room can have **its own people** (the living room for the whole family, a bedroom for its occupant).
-- **Motorized windows**: **Open** and **Close** buttons on the notifications; their people are notified even away from home.
+- **Motorized windows**: **Open** and **Close** buttons on the notifications, or a room in **automatic mode** that opens them by itself (to dry or to cool, at the position you choose) and closes what it opened when the air is renewed, after a maximum time, at night, when the alarm is armed, in the rain or the wind.
+- **Rooms without a hygrometer**: a room with a temperature sensor only can still be cooled (a landing or a bathroom under the roof).
 - **Night cooling**: opens the roof windows in the evening and at night when it is warm inside and cooler outside, and closes what it opened. **Rain and wind safety** closes every open motorized window.
 - **Forgotten windows**: alert when a window stays open in the rain or the cold.
 - Says when you **can close** again.
@@ -41,8 +42,9 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 | 0.1 ✓ | Rooms, calculations, opportunities (dry and cool), advice, proposal and "you can close" notifications, Ok buttons, people at home only, several sensors per room, persistent journal, `get_journal`, diagnostics, repairs |
 | 0.2 ✓ | Motorized windows ("Open" button), authorized people per room, all comfort values (heat index, comfort level…), forgotten windows, night cooling |
 | 0.2.1 ✓ | "You can close" in every season, following the reason of the opening; Home Assistant 2026.8+ device registry |
-| 0.3 | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room |
+| 0.3 ✓ | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room, maximum opening time reminder, "notify even away" per room |
 | 0.4 | Lovelace card |
+| Later | CO2 as a reason to air, weather forecast for the best moment |
 
 ## License
 

@@ -7,14 +7,19 @@
 | Entité | Type | Remarques |
 |---|---|---|
 | Occasion d'aérer | `binary_sensor` | Attributs : `reasons` (`dry`, `cool`), `reason_text` (« assécher (8,9 g/m³ contre 5,1 dehors) »), `since`, `acknowledged` (Ok appuyé). |
-| Conseil | `sensor` (énuméré) | `open_to_dry`, `open_to_cool`, `close`, `nothing` (traduits) ; `inconnu` quand les capteurs sont indisponibles. Attribut `close_reason` avec `close` : `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`. |
+| Conseil | `sensor` (énuméré) | `open_to_dry`, `open_to_cool`, `close`, `nothing` (traduits) ; `inconnu` quand les capteurs sont indisponibles. Attribut `close_reason` avec `close` : `rain`, `dried`, `humidity_back`, `dry_plateau`, `cooled`, `outdoor_warmer`, `cool_plateau`, `room_cold`, `too_long`. |
 | Ouvert | `binary_sensor` (fenêtre) | Un des ouvrants de la pièce est ouvert. Attribut `since`. |
+| Mode des fenêtres | `select` | Pièces à fenêtres motorisées : `notify`, `automatic`, `off` (traduits). Change le réglage de la pièce aussitôt. |
+| Ouverture automatique | `binary_sensor` (fenêtre) | Pièces à fenêtres motorisées : allumé tant que la pièce garde des fenêtres qu'elle a ouvertes seule. Attributs `windows`, `position`, `since`, `reasons`, `closes_at`, `last_close_reason`. |
+| Temps restant avant fermeture | `sensor`, min | Pièces à fenêtres motorisées : minutes avant que la durée maximale referme l'ouverture automatique. |
 | Humidité absolue | `sensor`, g/m³ | Calculée (formule de Magnus) ou lue sur vos capteurs. |
 | Excès d'humidité | `sensor`, g/m³ | Humidité absolue intérieure − extérieure. |
 | Point de rosée | `sensor`, °C | Risque de condensation sur une paroi plus froide. |
-| Ouvertures aujourd'hui, Ouvertures utiles aujourd'hui, Temps ouvert aujourd'hui, Occasions manquées aujourd'hui | `sensor` | Depuis minuit ou le dernier `airing.reset_journal`. |
+| Ouvertures aujourd'hui, Ouvertures utiles aujourd'hui, Temps ouvert aujourd'hui, Occasions manquées aujourd'hui | `sensor` | Depuis minuit ou le dernier `airing.reset_journal`. Gardés dans les statistiques longues (`total_increasing`) : ouvertures utiles par semaine… |
 | Dernière baisse d'humidité | `sensor`, g/m³ | Effet de la dernière aération (avant − après). |
 | Suivi | `switch` | Éteint : ni occasion, ni proposition, ni journal pour la pièce. |
+
+Une pièce **sans humidité** n'a ni Humidité absolue, ni Excès d'humidité, ni Point de rosée, ni Dernière baisse d'humidité, ni valeurs de confort.
 
 ### Valeurs de confort
 

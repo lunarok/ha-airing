@@ -39,6 +39,25 @@ CONF_DASHBOARD_LINK: Final = "dashboard_link"
 # Room: position of the motorized windows for "Open"
 CONF_OPEN_POSITION: Final = "open_position"
 
+# Room: motorized windows driven by the room (0.3)
+CONF_WINDOW_MODE: Final = "window_mode"
+WINDOW_MODE_NOTIFY: Final = "notify"
+WINDOW_MODE_AUTOMATIC: Final = "automatic"
+WINDOW_MODE_OFF: Final = "off"
+WINDOW_MODES: Final = [WINDOW_MODE_NOTIFY, WINDOW_MODE_AUTOMATIC, WINDOW_MODE_OFF]
+CONF_AUTO_COVERS: Final = "auto_covers"
+CONF_DRY_POSITION: Final = "dry_position"
+CONF_COOL_POSITION: Final = "cool_position"
+CONF_AUTO_REASONS: Final = "auto_reasons"
+CONF_MAX_DURATION: Final = "max_duration"
+CONF_MAX_DURATION_COLD: Final = "max_duration_cold"
+CONF_BLOCKERS: Final = "blockers"
+CONF_BLOCKER_STATES: Final = "blocker_states"
+CONF_OPEN_AT_NIGHT: Final = "open_at_night"
+CONF_NOTIFY_AUTOMATIC: Final = "notify_automatic"
+CONF_NOTIFY_AWAY: Final = "notify_away"
+CONF_ROOM_RAIN: Final = "room_rain"
+
 # Thresholds (options)
 CONF_COOL_INDOOR_MIN: Final = "cool_indoor_min"
 CONF_COOL_DELTA: Final = "cool_delta"
@@ -54,6 +73,7 @@ CONF_DELAY_ON: Final = "delay_on"
 CONF_DELAY_OFF: Final = "delay_off"
 CONF_MISSED_MIN_DURATION: Final = "missed_min_duration"
 CONF_USEFUL_DROP: Final = "useful_drop"
+CONF_USEFUL_TEMPERATURE_DROP: Final = "useful_temperature_drop"
 CONF_SHORT_AIRING_OUTDOOR: Final = "short_airing_outdoor"
 CONF_RETURN_DELAY: Final = "return_delay"
 CONF_CLEAR_TIME: Final = "clear_time"
@@ -91,6 +111,7 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_DELAY_OFF: 5,
     CONF_MISSED_MIN_DURATION: 15,
     CONF_USEFUL_DROP: 0.5,
+    CONF_USEFUL_TEMPERATURE_DROP: 0.5,
     CONF_SHORT_AIRING_OUTDOOR: 10.0,
     CONF_RETURN_DELAY: 10,
     CONF_CLEAR_TIME: "04:00:00",
@@ -108,6 +129,8 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_GUST_OPEN_MAX: 30.0,
     CONF_GUST_CLOSE: 40.0,
     CONF_OPEN_POSITION: 100,
+    CONF_MAX_DURATION: 30,
+    CONF_MAX_DURATION_COLD: 10,
     CONF_NIGHT_START: "22:00:00",
     CONF_NIGHT_END: "07:00:00",
     CONF_PRESENCE_ZONE: "zone.home",
@@ -141,6 +164,7 @@ CLOSE_REASON_COOLED: Final = "cooled"
 CLOSE_REASON_OUTDOOR_WARMER: Final = "outdoor_warmer"
 CLOSE_REASON_COOL_PLATEAU: Final = "cool_plateau"
 CLOSE_REASON_ROOM_COLD: Final = "room_cold"
+CLOSE_REASON_TOO_LONG: Final = "too_long"
 CLOSE_REASONS: Final = [
     CLOSE_REASON_RAIN,
     CLOSE_REASON_DRIED,
@@ -150,6 +174,7 @@ CLOSE_REASONS: Final = [
     CLOSE_REASON_OUTDOOR_WARMER,
     CLOSE_REASON_COOL_PLATEAU,
     CLOSE_REASON_ROOM_COLD,
+    CLOSE_REASON_TOO_LONG,
 ]
 
 ADVICE_OPTIONS: Final = [
@@ -168,12 +193,36 @@ EVENT_NIGHT_COOLING_OPENED: Final = "airing_night_cooling_opened"
 EVENT_NIGHT_COOLING_CLOSED: Final = "airing_night_cooling_closed"
 EVENT_WINDOWS_OPENED: Final = "airing_windows_opened"
 EVENT_SAFETY_CLOSED: Final = "airing_safety_closed"
+EVENT_WINDOWS_CLOSED: Final = "airing_windows_closed"
+
+# Why the windows opened automatically by a room were closed
+AUTO_CLOSE_ADVICE: Final = "close_advice"
+AUTO_CLOSE_MAX_DURATION: Final = "max_duration"
+AUTO_CLOSE_NIGHT: Final = "night"
+AUTO_CLOSE_BLOCKED: Final = "blocked"
+AUTO_CLOSE_RAIN: Final = "rain"
+AUTO_CLOSE_WIND: Final = "wind"
+AUTO_CLOSE_MANUAL: Final = "manual"
+AUTO_CLOSE_DISABLED: Final = "disabled"
+AUTO_CLOSE_REASONS: Final = [
+    AUTO_CLOSE_ADVICE,
+    AUTO_CLOSE_MAX_DURATION,
+    AUTO_CLOSE_NIGHT,
+    AUTO_CLOSE_BLOCKED,
+    AUTO_CLOSE_RAIN,
+    AUTO_CLOSE_WIND,
+    AUTO_CLOSE_MANUAL,
+    AUTO_CLOSE_DISABLED,
+]
 
 # Notifications
 TAG_PROPOSAL: Final = "airing_proposal"
 TAG_CLOSE: Final = "airing_close"
 TAG_FORGOTTEN: Final = "airing_forgotten"
 TAG_COOLING: Final = "airing_cooling"
+# One notification per room for its automatic openings: "opened" is replaced
+# by "closed". Not the proposal tag, which lists several rooms.
+TAG_AUTO_PREFIX: Final = "airing_auto_"
 ACTION_PREFIX: Final = "AIRING_"
 ACTION_OK_PREFIX: Final = "AIRING_OK_"
 ACTION_OK_ALL: Final = "AIRING_OK_ALL"
@@ -202,6 +251,12 @@ STARTUP_GRACE_SECONDS: Final = 120
 # A cover still open this long after a close command is left alone
 # (obstacle or failure): it is not commanded again before this delay.
 COVER_RETRY_SECONDS: Final = 600
+# A window opened automatically is managed by hand once its position differs
+# from the commanded one by more than this (in %).
+AUTO_POSITION_TOLERANCE: Final = 5
+# After an automatic close, the room is not opened again before this delay
+# (no open/close loop while the opportunity lasts).
+AUTO_REST_SECONDS: Final = 1800
 
 # Night cooling close reasons
 COOLING_REASON_RAIN: Final = "rain"

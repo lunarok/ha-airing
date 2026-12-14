@@ -9,7 +9,8 @@
 - Calcule elle-même l'humidité absolue, l'excès d'humidité, le point de rosée et **toutes les valeurs de confort** de l'intégration Thermal Comfort (indice de chaleur, humidex, point de givre et risque de gel, ressentis…), dedans et dehors : plus besoin d'une autre intégration.
 - Une **occasion** s'ouvre quand une pièce doit être **asséchée** (humide dedans, plus sec dehors) ou **rafraîchie** (chaud dedans, plus frais dehors), jamais la nuit ni sous la pluie.
 - Ne prévient **que les personnes présentes**, avec un bouton **Ok** qui fait taire le rappel pour toute la fenêtre d'aération. Chaque pièce peut avoir **ses propres personnes** (le salon pour toute la famille, une chambre pour son occupant).
-- **Fenêtres motorisées** : boutons **Ouvrir** et **Fermer** dans les notifications ; leurs personnes sont prévenues même hors de la maison.
+- **Fenêtres motorisées** : boutons **Ouvrir** et **Fermer** dans les notifications, ou une pièce en **mode automatique** qui les ouvre seule (pour assécher ou rafraîchir, à la position choisie) et referme ce qu'elle a ouvert quand l'air est renouvelé, après une durée maximale, la nuit, quand l'alarme est armée, sous la pluie ou par vent fort.
+- **Pièces sans hygromètre** : une pièce avec une sonde de température seule peut quand même être rafraîchie (un palier ou une salle de bain sous les toits).
 - **Rafraîchissement de nuit** : ouvre les fenêtres de toit le soir et la nuit quand il fait chaud dedans et plus frais dehors, et referme ce qu'elle a ouvert. La **sécurité pluie et vent** referme toute fenêtre motorisée ouverte.
 - **Fenêtres oubliées** : alerte quand une fenêtre reste ouverte sous la pluie ou dans le froid.
 - Dit quand on **peut refermer**.
@@ -41,8 +42,9 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 | 0.1 ✓ | Pièces, calculs, occasions (assécher et rafraîchir), conseils, notifications de proposition et « tu peux refermer », boutons Ok, personnes présentes uniquement, plusieurs capteurs par pièce, journal persistant, `get_journal`, diagnostics, réparations |
 | 0.2 ✓ | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
 | 0.2.1 ✓ | « Tu peux refermer » en toute saison, selon la raison de l'ouverture ; registre des appareils de Home Assistant 2026.8+ |
-| 0.3 | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce |
+| 0.3 ✓ | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce, rappel de durée maximale d'ouverture, « prévenir même absent » par pièce |
 | 0.4 | Carte Lovelace |
+| Plus tard | Le CO2 comme raison d'aérer, la prévision météo pour le meilleur moment |
 
 ## Licence
 

@@ -34,6 +34,7 @@ ATTR_START = "start"
 ATTR_END = "end"
 ATTR_ROOMS = "rooms"
 ATTR_ALL = "all"
+ATTR_POSITION = "position"
 
 PERIOD_TODAY = "today"
 PERIOD_YESTERDAY = "yesterday"
@@ -53,6 +54,9 @@ RESET_JOURNAL_SCHEMA = vol.Schema({vol.Optional(ATTR_ALL, default=False): cv.boo
 EVALUATE_SCHEMA = vol.Schema({})
 WINDOWS_SCHEMA = vol.Schema(
     {vol.Optional(ATTR_ROOMS): vol.All(cv.ensure_list, [cv.string])}
+)
+OPEN_WINDOWS_SCHEMA = WINDOWS_SCHEMA.extend(
+    {vol.Optional(ATTR_POSITION): vol.All(vol.Coerce(int), vol.Range(min=1, max=100))}
 )
 
 
@@ -114,9 +118,10 @@ def _rooms(coordinator: AiringCoordinator, call: ServiceCall) -> list[str] | Non
 def _motorized_rooms(coordinator: AiringCoordinator, call: ServiceCall) -> list[str]:
     room_ids = _rooms(coordinator, call)
     if room_ids is None:
-        return [r for r, room in coordinator.rooms.items() if room.covers]
+        return [r for r, room in coordinator.rooms.items() if room.controlled_covers]
     for room_id in room_ids:
-        if not coordinator.rooms[room_id].covers:
+        # A room in "off" mode never moves its windows.
+        if not coordinator.rooms[room_id].controlled_covers:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="no_motorized_window",
@@ -127,7 +132,9 @@ def _motorized_rooms(coordinator: AiringCoordinator, call: ServiceCall) -> list[
 
 async def _async_open_windows(call: ServiceCall) -> None:
     coordinator = _coordinator(call.hass)
-    await coordinator.async_open_rooms(_motorized_rooms(coordinator, call))
+    await coordinator.async_open_rooms(
+        _motorized_rooms(coordinator, call), position=call.data.get(ATTR_POSITION)
+    )
 
 
 async def _async_close_windows(call: ServiceCall) -> None:
@@ -192,7 +199,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_EVALUATE, _async_evaluate, schema=EVALUATE_SCHEMA
     )
     hass.services.async_register(
-        DOMAIN, SERVICE_OPEN_WINDOWS, _async_open_windows, schema=WINDOWS_SCHEMA
+        DOMAIN, SERVICE_OPEN_WINDOWS, _async_open_windows, schema=OPEN_WINDOWS_SCHEMA
     )
     hass.services.async_register(
         DOMAIN, SERVICE_CLOSE_WINDOWS, _async_close_windows, schema=WINDOWS_SCHEMA

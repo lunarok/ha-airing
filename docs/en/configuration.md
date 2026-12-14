@@ -59,15 +59,50 @@ On the integration page, **Add a room**:
 | Name | Shown in notifications and in the journal. |
 | Area | The room's device is placed in this area. |
 | Temperature sensors | One or more. **Averaged**; when one is unavailable, the others are used. |
-| Humidity sensors | Relative humidity, one or more, same rule. |
-| Absolute humidity sensors | Optional, used instead of the computation. |
+| Humidity sensors | Optional. Relative humidity, one or more, same rule. **Empty: a room with temperature only** (see below). |
+| Absolute humidity sensors | Optional, used instead of the computation (needs relative humidity too). |
 | Windows and doors | Contact sensors (`on` = open) or **motorized windows** (`cover`, open when open or position > 0). The room is open when any is open. |
-| Open position | Position of the motorized windows when **Open** is pressed (default 100 %). |
+| Rain sensors of the room | Optional, for example the rain sensor of a roof window. Added to the rain of the house, for this room only (no opportunity, its motorized windows are closed). |
 | People | Who receives this room's notifications. Empty: the people of the settings. Example: the living room for the whole family, a bedroom for its occupant only. |
+| Notify even away from home | Send this room's notifications to its people even when they are away: to open or close motorized windows from a phone, or for a utility room. Rooms with motorized windows of 0.2 keep it on. |
+| Maximum opening time | Default 30 min, **10 min** when it is colder outside than the short airing threshold (10 °C). Beyond, "you can close (open for 30 min)", and an automatic opening is closed. `0`: no limit. |
 
-**Motorized windows** add buttons to the notifications: **Open** on the proposal, **Close** on "you can close". Their people are notified **even away from home**, since they can open or close from their phone. Windows are never opened in the rain or in strong wind.
+A room becomes **unknown** (no opportunity, no advice) when no temperature value, or (with humidity sensors) no humidity value, is available.
 
-A room becomes **unknown** (no opportunity, no advice) when no temperature or humidity value is available.
+### Room with temperature only
+
+Without a humidity sensor, a room can **only be cooled**: no drying opportunity, no absolute humidity, excess, dew point or comfort values (these entities are not created, and are removed when you take the humidity away from a room). Its advice is `open_to_cool`, `close` or `nothing`, and an opening is **useful** when it seized an opportunity or lowered the temperature by 0.5 °C (threshold "Useful opening: temperature drop of"). Typical use: a landing or a bathroom under the roof, with roof windows and a temperature sensor.
+
+### Motorized windows of a room
+
+When a room has motorized windows (`cover`), a second step sets how it uses them:
+
+| Setting | Meaning | Default |
+|---|---|---|
+| Mode | **Notify**: an **Open** button on the proposal and **Close** on "you can close" (as in 0.2). **Automatic**: the room opens and closes them by itself. **Off**: the room never moves them (no buttons, no action, and the rain safety leaves them alone unless they are night cooling windows). Also a **Window mode** select on the room device. | Notify |
+| Windows to drive | The windows opened and closed in automatic mode. | all |
+| Open position | Slider. Example: 40 %, enough to renew the air without letting a light rain in. | 100 % |
+| Position to dry / to cool | Optional, one position per reason (for example 100 % to dry, 30 % to cool). With both reasons, the larger one. | open position |
+| Open automatically to | Dry, cool. | both |
+| Conditions that prevent opening | Entities that forbid opening: an alarm panel blocks unless `disarmed`, other entities block when `on`, or in the **blocking states** you give. Unavailable or missing: blocks. While one blocks, what the room opened is closed. | none |
+| Also open at night to cool | Otherwise the night closes what the room opened. | no |
+| Notify automatic openings | A notification when it opens (with a **Close** button) and when it closes, with the reason. | yes |
+
+**Automatic mode**, step by step:
+
+- **Opening** when the room's opportunity starts (after the 15 min delay), for an allowed reason, without a blocking condition, without rain (house or room), with gusts below 30 km/h (with a gust sensor), outside the night (unless "also open at night" for cooling), and only the windows that are closed. Nothing moves in the 2 minutes after Home Assistant starts.
+- **It closes only what it opened**, at the first of: "you can close" (air renewed, room cooled…), maximum opening time, night, blocking condition, rain or strong wind (the safety), room no longer tracked, mode changed to Notify or Off. Then it does not open again for 30 min.
+- **Taken over by hand**: a window moved away from the commanded position (more than 5 %) or closed by hand is no longer managed until its next opening. A window that does not get there within 10 min is given up.
+- What it opened survives a restart. No "you can close" for what it closes itself, and no proposal for the room: an information instead ("🤖 Bedroom: Roof window opened to 40 % to dry (…)" with **Close**, then "🪟 Bedroom: Roof window closed (air dried: …)"), one notification per room, replaced.
+- The journal marks these openings `automatic: true`, and the summary adds "Including 2 automatic opening(s)".
+
+Example, **a room under the roof in automatic**: Landing, temperature sensor only, 2 roof windows, rain sensor of a roof window as room rain; Automatic, open position 30 %, cool only, condition `alarm_control_panel.house` (blocks unless disarmed), also open at night to cool, maximum opening time 120 min (and 120 min in the cold). The landing then cools itself day and night, and closes when it is cool enough, warmer outside, armed, raining or windy.
+
+### Night cooling or a room in automatic?
+
+- The **night cooling** (Configure → Night cooling) drives a group of windows on one average temperature, at night only, with its own thresholds. Simple for a whole floor.
+- A **room in automatic** decides with its own sensors, day and night (with "also open at night"), to dry or to cool, and says why it closes.
+- Both can coexist: a window is owned by the one that opened it, and the other never closes it (the rain and wind safety aside). The night cooling leaves a window opened by a room at its position.
 
 ## 5. Settings (options)
 
@@ -90,6 +125,7 @@ Settings → Devices & services → Airing → **Configure**: outdoor and presen
 | Delay before an opportunity / before ending it | 15 min / 5 min |
 | Missed opportunity from | 15 min |
 | Useful opening: drop of | 0.5 g/m³ |
+| Useful opening: temperature drop of (rooms without humidity) | 0.5 °C |
 | Short airing below (5–10 min instead of 15–30 min) | 10 °C |
 | Delay after coming home | 10 min |
 | Clear notifications at | 04:00 |
@@ -133,11 +169,11 @@ Turn it on with the **Night cooling** switch (off by default).
   - **opened to cool**: room below 23 °C (cooling threshold − 2 °C), outdoor no longer cooler (≥ indoor − 0.5 °C, the night cooling setting), or temperature that dropped less than 0.2 °C in 10 min;
   - opened for **both**: when both are done;
   - **opened without an opportunity**: excess below 1 g/m³, or, when it is below 18 °C outside, a room that lost more than 2 °C since the opening or fell under 18 °C;
-  - **always** when it rains.
+  - **always** when it rains, and when the window has been open longer than the room's maximum opening time (30 min, 10 min in the cold), in every mode.
 
   The notification says why ("air dried: 7.1 g/m³ vs 6.8 outside", "room cooled to 22.8 °C", "warmer outside than inside"), and so does the `close_reason` attribute of the Advice sensor. Once given, the advice stays until the window is closed (rain aside).
 - Every day at 04:00, the notifications of the day before are removed everywhere.
 - **People per room**: each person receives the rooms they are allowed for, in a single notification. Up to 3 rooms one **Ok** per room, from 4 rooms a single **Ok**. With motorized windows, **Open** buttons are added; phones show at most 3 buttons, so the Open buttons are grouped first ("Open" for all), then the Ok buttons.
 - **Night cooling** (switch on), outside the day: opens the windows that are closed when the average indoor temperature is above 23 °C, outdoor is cooler by at least 2 °C, it does not rain and gusts stay below 30 km/h. Closes **only what it opened** in the rain, above 40 km/h, when outdoor is no longer cooler (≥ indoor − 0.5 °C), below 21 °C indoors, at daytime or when the switch is turned off. Notifications on opening and closing.
-- **Rain and wind safety**: in the rain or above 40 km/h, every open motorized window is closed, even one opened by hand. A window still open after a close command (obstacle, fault) is not commanded again for 10 minutes.
+- **Rain and wind safety**: in the rain or above 40 km/h, every open motorized window is closed, even one opened by hand (not those of a room whose mode is Off). A room's own rain sensors close that room's windows. A window still open after a close command (obstacle, fault) is not commanded again for 10 minutes.
 - Nothing moves during the first 2 minutes after Home Assistant starts.

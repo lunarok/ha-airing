@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta
 import logging
 from typing import Any
@@ -34,6 +34,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import calc, texts
+from .auto import AutoOpening, AutoWindow, is_blocking, opening_position
 from .const import (
     ACTION_CLOSE_ALL,
     ACTION_CLOSE_PREFIX,
@@ -42,22 +43,44 @@ from .const import (
     ACTION_OPEN_ALL,
     ACTION_OPEN_PREFIX,
     ACTION_PREFIX,
+    AUTO_CLOSE_ADVICE,
+    AUTO_CLOSE_BLOCKED,
+    AUTO_CLOSE_DISABLED,
+    AUTO_CLOSE_MANUAL,
+    AUTO_CLOSE_MAX_DURATION,
+    AUTO_CLOSE_NIGHT,
+    AUTO_CLOSE_RAIN,
+    AUTO_CLOSE_WIND,
+    AUTO_REST_SECONDS,
+    CLOSE_REASON_RAIN,
+    CLOSE_REASON_TOO_LONG,
     CONF_ABSOLUTE_HUMIDITY,
     CONF_AREA,
+    CONF_AUTO_COVERS,
+    CONF_AUTO_REASONS,
+    CONF_BLOCKER_STATES,
+    CONF_BLOCKERS,
     CONF_CLEAR_TIME,
+    CONF_COOL_POSITION,
     CONF_COOLING_COVERS,
     CONF_COOLING_TEMPERATURE,
     CONF_DAY_END,
     CONF_DAY_START,
     CONF_DAY_VALUES,
+    CONF_DRY_POSITION,
     CONF_EXTRA_WINDOWS,
     CONF_HUMIDITY,
+    CONF_MAX_DURATION,
+    CONF_MAX_DURATION_COLD,
     CONF_NIGHT_END,
     CONF_NIGHT_ENTITY,
     CONF_NIGHT_MODE,
     CONF_NIGHT_START,
     CONF_NIGHT_VALUES,
+    CONF_NOTIFY_AUTOMATIC,
+    CONF_NOTIFY_AWAY,
     CONF_NOTIFY_MODE,
+    CONF_OPEN_AT_NIGHT,
     CONF_OPEN_POSITION,
     CONF_OPENINGS,
     CONF_OUTDOOR_ABSOLUTE_HUMIDITY,
@@ -67,9 +90,13 @@ from .const import (
     CONF_PRESENCE_ZONE,
     CONF_RAIN,
     CONF_RETURN_DELAY,
+    CONF_ROOM_RAIN,
     CONF_SHORT_AIRING_OUTDOOR,
     CONF_TEMPERATURE,
     CONF_WIND_GUST,
+    CONF_WINDOW_MODE,
+    COOLING_REASON_RAIN,
+    COOLING_REASON_WIND,
     COVER_RETRY_SECONDS,
     DEFAULTS,
     DOMAIN,
@@ -80,6 +107,7 @@ from .const import (
     EVENT_OPPORTUNITY_STARTED,
     EVENT_SAFETY_CLOSED,
     EVENT_WINDOW_FORGOTTEN,
+    EVENT_WINDOWS_CLOSED,
     EVENT_WINDOWS_OPENED,
     FORGOTTEN_COLD,
     FORGOTTEN_RAIN,
@@ -89,13 +117,20 @@ from .const import (
     NIGHT_MODE_ENTITY,
     NOTIFY_MODE_MOBILE_APP,
     NOTIFY_MODE_PERSISTENT,
+    REASON_COOL,
+    REASON_DRY,
     STARTUP_GRACE_SECONDS,
     SUBENTRY_ROOM,
+    TAG_AUTO_PREFIX,
     TAG_CLOSE,
     TAG_COOLING,
     TAG_FORGOTTEN,
     TAG_PROPOSAL,
     UPDATE_INTERVAL_SECONDS,
+    WINDOW_MODE_AUTOMATIC,
+    WINDOW_MODE_NOTIFY,
+    WINDOW_MODE_OFF,
+    WINDOW_MODES,
 )
 from .cooling import (
     CoolingInputs,
@@ -142,11 +177,32 @@ class RoomConfig:
     openings: list[str]
     persons: list[str] = field(default_factory=list)
     open_position: int = int(DEFAULTS[CONF_OPEN_POSITION])
+    rain: list[str] = field(default_factory=list)
+    # None: the 0.2 rule, notified away from home with motorized windows.
+    notify_away: bool | None = None
+    max_duration: float = float(DEFAULTS[CONF_MAX_DURATION])
+    max_duration_cold: float = float(DEFAULTS[CONF_MAX_DURATION_COLD])
+    window_mode: str = WINDOW_MODE_NOTIFY
+    auto_covers: list[str] = field(default_factory=list)
+    dry_position: int | None = None
+    cool_position: int | None = None
+    auto_reasons: list[str] = field(default_factory=lambda: [REASON_DRY, REASON_COOL])
+    blockers: list[str] = field(default_factory=list)
+    blocker_states: list[str] = field(default_factory=list)
+    open_at_night: bool = False
+    notify_automatic: bool = True
 
     @classmethod
     def from_subentry(cls, subentry: ConfigSubentry) -> RoomConfig:
         """Build from a subentry."""
         data = subentry.data
+
+        def position(key: str) -> int | None:
+            value = data.get(key)
+            return int(value) if value else None
+
+        mode = data.get(CONF_WINDOW_MODE, WINDOW_MODE_NOTIFY)
+        notify_away = data.get(CONF_NOTIFY_AWAY)
         return cls(
             room_id=subentry.subentry_id,
             name=subentry.title,
@@ -159,12 +215,59 @@ class RoomConfig:
             open_position=int(
                 data.get(CONF_OPEN_POSITION, DEFAULTS[CONF_OPEN_POSITION])
             ),
+            rain=list(data.get(CONF_ROOM_RAIN, [])),
+            notify_away=None if notify_away is None else bool(notify_away),
+            max_duration=float(
+                data.get(CONF_MAX_DURATION, DEFAULTS[CONF_MAX_DURATION])
+            ),
+            max_duration_cold=float(
+                data.get(CONF_MAX_DURATION_COLD, DEFAULTS[CONF_MAX_DURATION_COLD])
+            ),
+            window_mode=mode if mode in WINDOW_MODES else WINDOW_MODE_NOTIFY,
+            auto_covers=list(data.get(CONF_AUTO_COVERS, [])),
+            dry_position=position(CONF_DRY_POSITION),
+            cool_position=position(CONF_COOL_POSITION),
+            auto_reasons=list(data.get(CONF_AUTO_REASONS, [REASON_DRY, REASON_COOL])),
+            blockers=list(data.get(CONF_BLOCKERS, [])),
+            blocker_states=list(data.get(CONF_BLOCKER_STATES, [])),
+            open_at_night=bool(data.get(CONF_OPEN_AT_NIGHT, False)),
+            notify_automatic=bool(data.get(CONF_NOTIFY_AUTOMATIC, True)),
         )
 
     @property
     def covers(self) -> list[str]:
         """Return the motorized windows of the room."""
         return [e for e in self.openings if e.startswith("cover.")]
+
+    @property
+    def has_humidity(self) -> bool:
+        """Return False for a room with temperature sensors only."""
+        return bool(self.humidity)
+
+    @property
+    def controlled_covers(self) -> list[str]:
+        """Return the motorized windows the room may move (none when off)."""
+        return [] if self.window_mode == WINDOW_MODE_OFF else self.covers
+
+    @property
+    def driven_covers(self) -> list[str]:
+        """Return the windows opened and closed by the automatic mode."""
+        if self.window_mode != WINDOW_MODE_AUTOMATIC:
+            return []
+        chosen = [c for c in self.auto_covers if c in self.covers]
+        return chosen or self.covers
+
+    @property
+    def automatic(self) -> bool:
+        """Return True when the room opens its windows by itself."""
+        return bool(self.driven_covers)
+
+    @property
+    def notified_away(self) -> bool:
+        """Return True when the room's people are notified away from home."""
+        if self.notify_away is None:
+            return bool(self.covers)
+        return self.notify_away
 
     @property
     def windows(self) -> list[str]:
@@ -179,6 +282,8 @@ class RoomConfig:
             *self.humidity,
             *self.absolute_humidity,
             *self.openings,
+            *self.rain,
+            *self.blockers,
         ]
 
 
@@ -249,6 +354,15 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         self._return_unsub: CALLBACK_TYPE | None = None
         self._hold_until: datetime | None = None
         self._last_proposal_at: datetime | None = None
+        # Windows opened by the rooms themselves (automatic mode)
+        self.auto: dict[str, AutoOpening] = {}
+        self.auto_last_close: dict[str, str] = {}
+        self._auto_rest_until: dict[str, datetime] = {}
+        # Windows a room is closing: cover -> until when it is expected closed
+        self._auto_closing: dict[str, datetime] = {}
+        # Set when the window mode is changed from its select entity: the
+        # entry is then updated without a reload.
+        self.skip_reload = False
 
     # ------------------------------------------------------------------ setup
 
@@ -294,6 +408,14 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         cooling = self.journal.cooling
         self.cooling.active = bool(cooling.get("active"))
         self.cooling.opened = list(cooling.get("opened", []))
+        for room_id, data in list(self.journal.auto.items()):
+            if room_id not in self.rooms:
+                self.journal.set_auto(room_id, None)
+                continue
+            try:
+                self.auto[room_id] = AutoOpening.from_dict(data)
+            except (KeyError, TypeError, ValueError):
+                _LOGGER.warning("Airing could not restore the windows of %s", room_id)
         self.present = self._present_persons()
 
         self._unsubs.append(
@@ -420,13 +542,17 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
 
     def _read_room(self, room: RoomConfig) -> RoomReadings:
         temperature = self._mean(room.temperature, temperature=True)
+        is_open = self._any_on(room.openings) if room.openings else False
+        if not room.has_humidity:
+            return RoomReadings(
+                temperature=temperature, is_open=is_open, has_humidity=False
+            )
         humidity = self._mean(room.humidity)
         dew = (
             calc.dew_point(temperature, humidity)
             if temperature is not None and humidity is not None
             else None
         )
-        is_open = self._any_on(room.openings) if room.openings else False
         return RoomReadings(
             comfort=_comfort(temperature, humidity),
             temperature=temperature,
@@ -437,6 +563,23 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             dew_point=dew,
             is_open=is_open,
         )
+
+    def room_outdoor(self, room: RoomConfig) -> OutdoorReadings:
+        """Return the outdoor values seen by a room (with its own rain)."""
+        if not room.rain or self.outdoor.raining or not self._any_on(room.rain):
+            return self.outdoor
+        return replace(self.outdoor, raining=True)
+
+    def max_open(self, room: RoomConfig) -> timedelta | None:
+        """Return how long the room may stay open (shorter in the cold)."""
+        outdoor = self.outdoor.temperature
+        cold = outdoor is not None and outdoor < float(
+            self.options.get(
+                CONF_SHORT_AIRING_OUTDOOR, DEFAULTS[CONF_SHORT_AIRING_OUTDOOR]
+            )
+        )
+        minutes = room.max_duration_cold if cold else room.max_duration
+        return timedelta(minutes=minutes) if minutes > 0 else None
 
     def _is_night(self, now: datetime) -> bool:
         opts = self.options
@@ -517,11 +660,11 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     def _room_targets(self, room_id: str) -> list[str]:
         """Return the people to notify about a room.
 
-        People at home, or anywhere when they can open or close the room's
-        motorized windows from their phone.
+        People at home, or anywhere when the room says so (by default, the
+        rooms with motorized windows, to open or close them from a phone).
         """
         authorized = self.authorized(room_id)
-        if self.rooms[room_id].covers:
+        if self.rooms[room_id].notified_away:
             return authorized
         return [person for person in authorized if person in self.present]
 
@@ -582,22 +725,35 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         self.outdoor = self._read_outdoor()
         self.night = self._is_night(now)
         self.present = self._present_persons()
+        self.gust = self._read_gust()
         for room_id, room in self.rooms.items():
             tracker = self.trackers[room_id]
             events = tracker.update(
                 now,
                 self._read_room(room),
-                self.outdoor,
+                self.room_outdoor(room),
                 self.thresholds,
                 night=self.night,
                 tracked=self.tracked.get(room_id, True),
+                night_reasons=[REASON_COOL]
+                if room.automatic and room.open_at_night
+                else None,
+                max_open=self.max_open(room),
             )
+            if (
+                tracker.opening is not None
+                and room_id in self.auto
+                and "automatic" not in tracker.opening
+            ):
+                # The room opened by itself: journaled as automatic, and the
+                # advice to close follows the reasons it opened for.
+                tracker.opening["automatic"] = True
+                tracker.opening["reasons"] = list(self.auto[room_id].reasons)
             for room_event in events:
                 self._handle_event(room, tracker, room_event)
             self.journal.set_ongoing(room_id, tracker.persistable_opening())
         await self._async_update_proposal()
         await self._async_update_close()
-        self.gust = self._read_gust()
         self.day = self._is_day(now)
         self.floor_temperature = self._mean(
             self.options.get(CONF_COOLING_TEMPERATURE, []), temperature=True
@@ -606,6 +762,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             # No physical action while the sensors may still be starting.
             await self._async_update_cooling(now)
             await self._async_update_safety(now)
+            await self._async_update_automatic(now)
         await self._async_update_forgotten(now)
         if notify_listeners:
             self.async_set_updated_data(None)
@@ -674,7 +831,9 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 "opportunity": data["opportunity"],
                 "reasons": data["reasons"],
                 "drop": data["drop"],
+                "temperature_drop": data["temperature_drop"],
                 "useful": data["useful"],
+                "automatic": data["automatic"],
             }
             if data["tracked"]:
                 self.journal.add(entry)
@@ -702,6 +861,8 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             if tracker.active
             and self.tracked.get(room_id, True)
             and room_id not in self.notifications.acknowledged
+            # A room in automatic mode opens by itself: nothing to propose.
+            and not self.rooms[room_id].automatic
         ]
 
     def _groups(
@@ -828,7 +989,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         ok_rooms, ok_all = self._buttons(pending, ACTION_OK_PREFIX, ACTION_OK_ALL, "ok")
         if len(pending) > MAX_BUTTONS_PER_ROOM:
             ok_rooms = ok_all
-        motorized = [r for r in pending if self.rooms[r].covers]
+        motorized = [r for r in pending if self.rooms[r].controlled_covers]
         open_rooms, open_all = self._buttons(
             motorized, ACTION_OPEN_PREFIX, ACTION_OPEN_ALL, "open"
         )
@@ -862,7 +1023,24 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             if tracker.close_advised_at is not None
             and tracker.readings.is_open
             and self.tracked.get(room_id, True)
+            and not self._opened_by_integration(self.rooms[room_id])
         ]
+
+    def _opened_by_integration(self, room: RoomConfig) -> bool:
+        """Return True when only the integration's windows are open.
+
+        What the room or the night cooling opened, they close by themselves:
+        no "you can close" for those.
+        """
+        now = dt_util.utcnow()
+        self._auto_closing = {
+            cover: until
+            for cover, until in self._auto_closing.items()
+            if now < until and self._cover_is_open(cover)
+        }
+        managed = {*self.cooling.opened, *self.auto_owned(), *self._auto_closing}
+        opened = [o for o in room.openings if self._is_on(o)]
+        return bool(opened) and all(o in managed for o in opened)
 
     def _close_room_text(self, room_id: str) -> str:
         tracker = self.trackers[room_id]
@@ -875,8 +1053,14 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             absolute_humidity=readings.absolute_humidity,
             outdoor_temperature=self.outdoor.temperature,
             outdoor_absolute_humidity=self.outdoor.absolute_humidity,
+            open_minutes=self._open_minutes(tracker),
         )
         return texts.text(self.lang, "close_room", room=tracker.name, why=why)
+
+    @staticmethod
+    def _open_minutes(tracker: RoomTracker) -> int | None:
+        since = tracker.open_since
+        return None if since is None else texts.minutes(dt_util.utcnow() - since)
 
     async def _async_update_close(self) -> None:
         state = self.notifications
@@ -896,7 +1080,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return
         for rooms, persons in self._groups(due).items():
             parts = [self._close_room_text(room_id) for room_id in rooms]
-            motorized = [r for r in rooms if self.rooms[r].covers]
+            motorized = [r for r in rooms if self.rooms[r].controlled_covers]
             per_room, single = self._buttons(
                 motorized, ACTION_CLOSE_PREFIX, ACTION_CLOSE_ALL, "close_button"
             )
@@ -926,12 +1110,12 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         if action == ACTION_OK_ALL:
             state.acknowledged.update(pending)
         elif action == ACTION_OPEN_ALL:
-            rooms = [r for r in pending if self.rooms[r].covers]
+            rooms = [r for r in pending if self.rooms[r].controlled_covers]
             if await self.async_open_rooms(rooms, raise_on_unsafe=False):
                 state.acknowledged.update(rooms)
         elif action == ACTION_CLOSE_ALL:
             await self.async_close_rooms(
-                [r for r in self._closing_rooms() if self.rooms[r].covers]
+                [r for r in self._closing_rooms() if self.rooms[r].controlled_covers]
             )
         else:
             for prefix in (ACTION_OK_PREFIX, ACTION_OPEN_PREFIX, ACTION_CLOSE_PREFIX):
@@ -1002,8 +1186,16 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         self._cover_commands[entity_id] = now
         return await self._async_cover_call(entity_id, "close_cover")
 
+    def _room_raining(self, room: RoomConfig) -> bool:
+        """Return True when the room's own rain sensors see rain."""
+        return bool(room.rain) and bool(self._any_on(room.rain))
+
     async def async_open_rooms(
-        self, rooms: list[str], *, raise_on_unsafe: bool = True
+        self,
+        rooms: list[str],
+        *,
+        raise_on_unsafe: bool = True,
+        position: int | None = None,
     ) -> bool:
         """Open the motorized windows of these rooms (Open button, action)."""
         if (reason := self.unsafe_reason()) is not None:
@@ -1020,10 +1212,14 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         opened = False
         for room_id in rooms:
             room = self.rooms[room_id]
+            if self._room_raining(room):
+                _LOGGER.info("Airing does not open %s: rain", room.name)
+                continue
+            target = position or room.open_position
             covers = [
                 c
-                for c in room.covers
-                if await self._async_open_cover(c, room.open_position)
+                for c in room.controlled_covers
+                if await self._async_open_cover(c, target)
             ]
             if covers:
                 opened = True
@@ -1033,7 +1229,8 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                         "room_id": room_id,
                         "room": room.name,
                         "windows": covers,
-                        "position": room.open_position,
+                        "position": target,
+                        "automatic": False,
                     },
                 )
         return opened
@@ -1041,8 +1238,14 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     async def async_close_rooms(self, rooms: list[str]) -> None:
         """Close the motorized windows of these rooms."""
         for room_id in rooms:
-            for cover in self.rooms[room_id].covers:
+            room = self.rooms[room_id]
+            for cover in room.controlled_covers:
                 await self._async_close_cover(cover)
+            if (opening := self.auto.get(room_id)) is not None:
+                # Closed by hand (button, action): the room lets them go.
+                await self._async_auto_finish(
+                    room, opening, AUTO_CLOSE_MANUAL, list(opening.windows)
+                )
 
     def _names(self, entity_ids: list[str]) -> str:
         names = []
@@ -1060,27 +1263,41 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         """Return every motorized window: rooms and night cooling."""
         covers = list(self.options.get(CONF_COOLING_COVERS, []))
         for room in self.rooms.values():
-            covers.extend(room.covers)
+            covers.extend(room.controlled_covers)
         return list(dict.fromkeys(covers))
 
     async def _async_update_safety(self, now: datetime) -> None:
         """Close every open motorized window in the rain or strong wind.
 
-        Even the ones opened by hand.
+        Even the ones opened by hand. A room's own rain sensors close the
+        windows of that room.
         """
         self.safety = self.unsafe_reason()
-        if self.safety is None:
+        if self.safety is not None:
+            await self._async_safety_close(self.motorized_windows, self.safety)
             return
+        raining = [
+            cover
+            for room in self.rooms.values()
+            if self._room_raining(room)
+            for cover in room.controlled_covers
+        ]
+        if raining:
+            await self._async_safety_close(
+                list(dict.fromkeys(raining)), COOLING_REASON_RAIN
+            )
+
+    async def _async_safety_close(self, covers: list[str], reason: str) -> None:
         closed = [
             cover
-            for cover in self.motorized_windows
+            for cover in covers
             if self._cover_is_open(cover)
             and await self._async_close_cover(cover, retry=False)
         ]
         if not closed:
             return
         self.hass.bus.async_fire(
-            EVENT_SAFETY_CLOSED, {"windows": closed, "reason": self.safety}
+            EVENT_SAFETY_CLOSED, {"windows": closed, "reason": reason}
         )
         if not self.notifications_suspended:
             await self.notifier.async_send(
@@ -1089,7 +1306,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 message=texts.text(
                     self.lang,
                     "safety_closed",
-                    reason=texts.text(self.lang, f"reason_{self.safety}"),
+                    reason=texts.text(self.lang, f"reason_{reason}"),
                     windows=self._names(closed),
                 ),
                 recipients=self._house_recipients(),
@@ -1117,10 +1334,13 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return
         notify = not self.notifications_suspended
         if decision.action == "open":
+            owned = self.auto_owned()
             opened = [
                 cover
                 for cover in covers
-                if self._cover_is_open(cover) is False
+                # A window opened by a room stays the room's, at its position.
+                if cover not in owned
+                and self._cover_is_open(cover) is False
                 and await self._async_open_cover(cover, th.position)
             ]
             self.cooling.active = True
@@ -1177,6 +1397,297 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     async def async_set_cooling_enabled(self, enabled: bool) -> None:
         """Turn the night cooling on or off (off closes what it opened)."""
         self.cooling_enabled = enabled
+        await self.async_evaluate()
+
+    # ------------------------------------------------------ automatic windows
+
+    def auto_owned(self) -> dict[str, str]:
+        """Return window -> room id, for the windows the rooms opened."""
+        return {
+            cover: room_id
+            for room_id, opening in self.auto.items()
+            for cover in opening.windows
+        }
+
+    def _position(self, entity_id: str) -> float | None:
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        position = state.attributes.get("current_position")
+        return float(position) if isinstance(position, (int, float)) else None
+
+    def _effective_position(self, entity_id: str, position: int) -> int:
+        """Return where a cover goes: fully open without set_position."""
+        state = self.hass.states.get(entity_id)
+        features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES, 0)) if state else 0
+        if position < 100 and features & CoverEntityFeature.SET_POSITION:
+            return position
+        return 100
+
+    def active_blockers(self, room: RoomConfig) -> list[str]:
+        """Return the conditions that forbid the room to open now."""
+        blocking = []
+        for entity_id in room.blockers:
+            state = self.hass.states.get(entity_id)
+            if is_blocking(
+                entity_id, state.state if state else None, room.blocker_states
+            ):
+                blocking.append(entity_id)
+        return blocking
+
+    def _gust_too_strong(self) -> bool:
+        """Return True when the gusts forbid opening (needs a gust sensor)."""
+        if not self.options.get(CONF_WIND_GUST):
+            return False
+        return self.gust is None or self.gust >= self.cooling_thresholds.gust_open_max
+
+    def closes_at(self, room_id: str) -> datetime | None:
+        """Return when the room closes what it opened (maximum duration)."""
+        opening = self.auto.get(room_id)
+        if opening is None:
+            return None
+        return opening.closes_at(self.max_open(self.rooms[room_id]))
+
+    def _auto_reasons(self, room: RoomConfig) -> list[str]:
+        """Return the reasons the room may open for right now."""
+        tracker = self.trackers[room.room_id]
+        reasons = [r for r in tracker.active_reasons if r in room.auto_reasons]
+        if self.night:
+            return [r for r in reasons if r == REASON_COOL and room.open_at_night]
+        return reasons
+
+    async def _async_update_automatic(self, now: datetime) -> None:
+        """Open and close the windows of the rooms in automatic mode."""
+        for room_id, room in self.rooms.items():
+            opening = self.auto.get(room_id)
+            if opening is None:
+                await self._async_auto_open(room, now)
+                continue
+            released = [
+                cover
+                for cover, window in opening.windows.items()
+                if cover not in room.covers
+                or not window.check(
+                    now, self._cover_is_open(cover), self._position(cover)
+                )
+            ]
+            for cover in released:
+                # Moved or closed by hand: no longer the room's.
+                del opening.windows[cover]
+            if not opening.windows:
+                await self._async_auto_finish(room, opening, AUTO_CLOSE_MANUAL, [])
+                continue
+            reason = self._auto_close_reason(room, opening, now)
+            if reason is None:
+                self.journal.set_auto(room_id, opening.as_dict())
+                continue
+            await self._async_auto_close(room, opening, reason, now)
+
+    def _auto_close_reason(
+        self, room: RoomConfig, opening: AutoOpening, now: datetime
+    ) -> str | None:
+        """Return why the room closes what it opened, or None to keep it."""
+        if self.safety == COOLING_REASON_WIND:
+            return AUTO_CLOSE_WIND
+        if self.safety == COOLING_REASON_RAIN or self._room_raining(room):
+            return AUTO_CLOSE_RAIN
+        if not room.automatic or not self.tracked.get(room.room_id, True):
+            return AUTO_CLOSE_DISABLED
+        if self.active_blockers(room):
+            return AUTO_CLOSE_BLOCKED
+        if self.night and not (room.open_at_night and REASON_COOL in opening.reasons):
+            return AUTO_CLOSE_NIGHT
+        close_reason = self.trackers[room.room_id].close_reason
+        if close_reason == CLOSE_REASON_TOO_LONG:
+            return AUTO_CLOSE_MAX_DURATION
+        if close_reason == CLOSE_REASON_RAIN:
+            return AUTO_CLOSE_RAIN
+        if close_reason is not None:
+            return AUTO_CLOSE_ADVICE
+        max_open = self.max_open(room)
+        if max_open is not None and now - opening.since >= max_open:
+            return AUTO_CLOSE_MAX_DURATION
+        return None
+
+    async def _async_auto_open(self, room: RoomConfig, now: datetime) -> None:
+        """Open the room's windows when it has an opportunity."""
+        room_id = room.room_id
+        tracker = self.trackers[room_id]
+        if (
+            not room.automatic
+            or not self.tracked.get(room_id, True)
+            or not tracker.active
+            or tracker.readings.is_open
+        ):
+            return
+        reasons = self._auto_reasons(room)
+        rest = self._auto_rest_until.get(room_id)
+        if not reasons or (rest is not None and now < rest):
+            return
+        if (
+            self.unsafe_reason() is not None
+            or self._room_raining(room)
+            or self._gust_too_strong()
+            or self.active_blockers(room)
+        ):
+            return
+        position = opening_position(
+            reasons, room.open_position, room.dry_position, room.cool_position
+        )
+        busy = set(self.auto_owned()) | set(self.cooling.opened)
+        windows: dict[str, AutoWindow] = {}
+        for cover in room.driven_covers:
+            if cover in busy or self._cover_is_open(cover) is not False:
+                continue
+            if await self._async_open_cover(cover, position):
+                windows[cover] = AutoWindow(
+                    self._effective_position(cover, position), now
+                )
+        if not windows:
+            return
+        opening = AutoOpening(
+            since=now, reasons=reasons, position=position, windows=windows
+        )
+        self.auto[room_id] = opening
+        self.journal.set_auto(room_id, opening.as_dict())
+        self.hass.bus.async_fire(
+            EVENT_WINDOWS_OPENED,
+            {
+                "room_id": room_id,
+                "room": room.name,
+                "windows": list(windows),
+                "position": position,
+                "automatic": True,
+                "reasons": reasons,
+            },
+        )
+        if not room.notify_automatic or self.notifications_suspended:
+            return
+        await self.notifier.async_send(
+            tag=f"{TAG_AUTO_PREFIX}{room_id}",
+            title=texts.text(self.lang, "title"),
+            message=texts.text(
+                self.lang,
+                "auto_opened",
+                room=room.name,
+                windows=self._names(list(windows)),
+                position=position,
+                reason=self.reason_text(tracker, reasons),
+            ),
+            recipients=self._room_targets(room_id),
+            actions=[
+                {
+                    "action": f"{ACTION_CLOSE_PREFIX}{room_id}",
+                    "title": texts.text(self.lang, "close_button"),
+                }
+            ],
+        )
+
+    def _auto_close_text(
+        self, room: RoomConfig, opening: AutoOpening, reason: str, now: datetime
+    ) -> str:
+        if reason == AUTO_CLOSE_ADVICE:
+            tracker = self.trackers[room.room_id]
+            readings = tracker.readings
+            return texts.close_reason_text(
+                self.lang,
+                tracker.close_reason,
+                temperature=readings.temperature,
+                humidity=readings.humidity,
+                absolute_humidity=readings.absolute_humidity,
+                outdoor_temperature=self.outdoor.temperature,
+                outdoor_absolute_humidity=self.outdoor.absolute_humidity,
+                open_minutes=texts.minutes(now - opening.since),
+            )
+        if reason == AUTO_CLOSE_MAX_DURATION:
+            return texts.text(
+                self.lang,
+                "auto_close_max_duration",
+                minutes=texts.minutes(now - opening.since),
+            )
+        if reason == AUTO_CLOSE_BLOCKED:
+            return texts.text(
+                self.lang,
+                "auto_close_blocked",
+                entities=self._names(self.active_blockers(room)),
+            )
+        return texts.text(self.lang, f"auto_close_{reason}")
+
+    async def _async_auto_close(
+        self, room: RoomConfig, opening: AutoOpening, reason: str, now: datetime
+    ) -> None:
+        """Close what the room opened."""
+        why = self._auto_close_text(room, opening, reason, now)
+        windows = list(opening.windows)
+        until = now + timedelta(seconds=COVER_RETRY_SECONDS)
+        for cover in windows:
+            if self._cover_is_open(cover) is not False:
+                self._auto_closing[cover] = until
+                # Not again right after the rain and wind safety did it.
+                await self._async_close_cover(cover, retry=False)
+        await self._async_auto_finish(room, opening, reason, windows, why=why)
+
+    async def _async_auto_finish(
+        self,
+        room: RoomConfig,
+        opening: AutoOpening,
+        reason: str,
+        windows: list[str],
+        *,
+        why: str | None = None,
+    ) -> None:
+        """Forget what the room opened, tell it and rest a while."""
+        room_id = room.room_id
+        now = dt_util.utcnow()
+        self.auto.pop(room_id, None)
+        self.journal.set_auto(room_id, None)
+        self.auto_last_close[room_id] = reason
+        self._auto_rest_until[room_id] = now + timedelta(seconds=AUTO_REST_SECONDS)
+        self.hass.bus.async_fire(
+            EVENT_WINDOWS_CLOSED,
+            {
+                "room_id": room_id,
+                "room": room.name,
+                "windows": windows,
+                "reason": reason,
+                "automatic": True,
+            },
+        )
+        if not room.notify_automatic:
+            return
+        tag = f"{TAG_AUTO_PREFIX}{room_id}"
+        if why is None or not windows:
+            # Taken over by hand: the "opened" notification is out of date.
+            await self.notifier.async_clear(
+                tag=tag, recipients=self.authorized(room_id)
+            )
+            return
+        if self.notifications_suspended:
+            return
+        await self.notifier.async_send(
+            tag=tag,
+            title=texts.text(self.lang, "title"),
+            message=texts.text(
+                self.lang,
+                "auto_closed",
+                room=room.name,
+                windows=self._names(windows),
+                why=why,
+            ),
+            recipients=self._room_targets(room_id),
+        )
+
+    async def async_set_window_mode(self, room_id: str, mode: str) -> None:
+        """Change a room's window mode (select entity), without a reload."""
+        room = self.rooms[room_id]
+        room.window_mode = mode
+        entry = self.config_entry
+        subentry = entry.subentries[room_id]
+        if subentry.data.get(CONF_WINDOW_MODE) != mode:
+            self.skip_reload = True
+            self.hass.config_entries.async_update_subentry(
+                entry, subentry, data={**subentry.data, CONF_WINDOW_MODE: mode}
+            )
         await self.async_evaluate()
 
     # ------------------------------------------------------ forgotten windows
@@ -1256,6 +1767,12 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         recipients = self._all_recipients()
         await self.notifier.async_clear(tag=TAG_PROPOSAL, recipients=recipients)
         await self.notifier.async_clear(tag=TAG_CLOSE, recipients=recipients)
+        for room_id, room in self.rooms.items():
+            if room.covers and room.notify_automatic and room_id not in self.auto:
+                await self.notifier.async_clear(
+                    tag=f"{TAG_AUTO_PREFIX}{room_id}",
+                    recipients=self.authorized(room_id),
+                )
         self.notifications = NotificationState(
             acknowledged=set(self.notifications.acknowledged)
         )
@@ -1265,12 +1782,20 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
     async def _async_check_configuration(self, _now: datetime | None = None) -> None:
         """Raise repair issues for problems the user must fix."""
         ent_reg = er.async_get(self.hass)
+
+        def exists(entity_id: str) -> bool:
+            return (
+                self.hass.states.get(entity_id) is not None
+                or ent_reg.async_get(entity_id) is not None
+            )
+
+        blockers = {b for room in self.rooms.values() for b in room.blockers}
         missing = [
             entity_id
             for entity_id in self._watched_entities()
             if entity_id != "zone.home"
-            and self.hass.states.get(entity_id) is None
-            and ent_reg.async_get(entity_id) is None
+            and entity_id not in blockers
+            and not exists(entity_id)
         ]
         if missing:
             ir.async_create_issue(
@@ -1301,6 +1826,42 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             )
         else:
             ir.async_delete_issue(self.hass, DOMAIN, "no_notify_target")
+
+        for room_id, room in self.rooms.items():
+            issue = f"missing_blocker_{room_id}"
+            gone = [b for b in room.blockers if not exists(b)]
+            if gone:
+                # A missing condition blocks the automatic opening for good.
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="missing_blocker",
+                    translation_placeholders={
+                        "room": room.name,
+                        "entities": ", ".join(gone),
+                    },
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, issue)
+            issue = f"no_automatic_window_{room_id}"
+            available = [
+                c for c in room.driven_covers if self._cover_is_open(c) is not None
+            ]
+            if room.automatic and not available:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="no_automatic_window",
+                    translation_placeholders={"room": room.name},
+                )
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, issue)
 
     # ------------------------------------------------------------- journal
 
@@ -1375,8 +1936,18 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                     "advice": t.advice,
                     "close_reason": t.close_reason,
                     "open_since": t.open_since.isoformat() if t.open_since else None,
+                    "has_humidity": self.rooms[room_id].has_humidity,
+                    "window_mode": self.rooms[room_id].window_mode,
+                    "automatic_opening": self.auto[room_id].as_dict()
+                    if room_id in self.auto
+                    else None,
+                    "last_automatic_close": self.auto_last_close.get(room_id),
                 }
                 for room_id, t in self.trackers.items()
+            },
+            "owners": {
+                **dict.fromkeys(self.cooling.opened, "night_cooling"),
+                **self.auto_owned(),
             },
             "notifications": {
                 "proposal_recipients": len(self.notifications.proposal),

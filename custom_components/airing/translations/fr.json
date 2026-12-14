@@ -200,7 +200,8 @@
           "useful_drop": "Ouverture utile : baisse de",
           "short_airing_outdoor": "Aération courte sous",
           "return_delay": "Délai après un retour",
-          "clear_time": "Effacer les notifications à"
+          "clear_time": "Effacer les notifications à",
+          "useful_temperature_drop": "Ouverture utile : baisse de température de"
         },
         "data_description": {
           "cool_indoor_min": "Une occasion de rafraîchir demande une pièce plus chaude.",
@@ -219,7 +220,8 @@
           "useful_drop": "Une ouverture est utile si elle a saisi une occasion ou baissé l'humidité absolue d'autant.",
           "short_airing_outdoor": "Sous cette température extérieure, conseiller 5 à 10 min au lieu de 15 à 30 min.",
           "return_delay": "Proposer à nouveau ce délai après le retour de quelqu'un.",
-          "clear_time": "La proposition de la veille est effacée partout à cette heure."
+          "clear_time": "La proposition de la veille est effacée partout à cette heure.",
+          "useful_temperature_drop": "Pour une pièce sans humidité : une ouverture est utile si elle a saisi une occasion ou baissé la température d'autant."
         }
       },
       "forgotten": {
@@ -295,21 +297,27 @@
             "name": "Nom",
             "area": "Zone (pièce HA)",
             "temperature": "Capteurs de température",
-            "humidity": "Capteurs d'humidité",
+            "humidity": "Capteurs d'humidité (facultatif)",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
             "openings": "Ouvrants",
-            "open_position": "Position d'ouverture",
-            "persons": "Personnes"
+            "persons": "Personnes",
+            "room_rain": "Capteurs de pluie de la pièce (facultatif)",
+            "notify_away": "Prévenir même hors de la maison",
+            "max_duration": "Durée maximale d'ouverture",
+            "max_duration_cold": "Durée maximale d'ouverture par temps froid"
           },
           "data_description": {
             "name": "Affiché dans les notifications et le journal.",
             "area": "L'appareil de la pièce est placé dans cette zone.",
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
-            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
+            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours. Vide : la pièce ne peut qu'être rafraîchie (pas d'assèchement, pas de valeurs d'humidité).",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
-            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Les fenêtres motorisées ont des boutons Ouvrir et Fermer dans les notifications.",
-            "open_position": "Position des fenêtres motorisées quand on appuie sur Ouvrir dans une notification.",
-            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages. Avec des fenêtres motorisées, elles sont prévenues même hors de la maison, pour ouvrir ou fermer à distance."
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Avec des fenêtres motorisées, une seconde étape règle leur usage par la pièce.",
+            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages.",
+            "room_rain": "Par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement.",
+            "notify_away": "Envoyer les notifications de cette pièce à ses personnes même absentes : pour ouvrir ou fermer des fenêtres motorisées depuis un téléphone, ou pour une pièce technique.",
+            "max_duration": "Au-delà, « tu peux refermer » (ouverte depuis 30 min) même si l'air n'est pas encore renouvelé ; une ouverture automatique est refermée. 0 : pas de limite.",
+            "max_duration_cold": "Utilisée à la place quand il fait plus froid dehors que le seuil d'aération courte (10 °C par défaut). 0 : pas de limite."
           }
         },
         "reconfigure": {
@@ -318,21 +326,55 @@
             "name": "Nom",
             "area": "Zone (pièce HA)",
             "temperature": "Capteurs de température",
-            "humidity": "Capteurs d'humidité",
+            "humidity": "Capteurs d'humidité (facultatif)",
             "absolute_humidity": "Capteurs d'humidité absolue (facultatif)",
             "openings": "Ouvrants",
-            "open_position": "Position d'ouverture",
-            "persons": "Personnes"
+            "persons": "Personnes",
+            "room_rain": "Capteurs de pluie de la pièce (facultatif)",
+            "notify_away": "Prévenir même hors de la maison",
+            "max_duration": "Durée maximale d'ouverture",
+            "max_duration_cold": "Durée maximale d'ouverture par temps froid"
           },
           "data_description": {
             "name": "Affiché dans les notifications et le journal.",
             "area": "L'appareil de la pièce est placé dans cette zone.",
             "temperature": "Plusieurs capteurs sont moyennés ; si l'un est indisponible, les autres prennent le relais.",
-            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours.",
+            "humidity": "Humidité relative. Plusieurs capteurs sont moyennés, avec secours. Vide : la pièce ne peut qu'être rafraîchie (pas d'assèchement, pas de valeurs d'humidité).",
             "absolute_humidity": "Utiliser des capteurs existants (g/m³) plutôt que le calcul de l'humidité absolue.",
-            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Les fenêtres motorisées ont des boutons Ouvrir et Fermer dans les notifications.",
-            "open_position": "Position des fenêtres motorisées quand on appuie sur Ouvrir dans une notification.",
-            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages. Avec des fenêtres motorisées, elles sont prévenues même hors de la maison, pour ouvrir ou fermer à distance."
+            "openings": "Capteurs d'ouverture (allumé = ouvert) ou fenêtres motorisées (cover). La pièce est ouverte quand l'un d'eux l'est. Avec des fenêtres motorisées, une seconde étape règle leur usage par la pièce.",
+            "persons": "Qui reçoit les notifications de cette pièce. Vide : les personnes des réglages.",
+            "room_rain": "Par exemple le capteur de pluie d'une fenêtre de toit. Ajoutés à la pluie de la maison, pour cette pièce seulement.",
+            "notify_away": "Envoyer les notifications de cette pièce à ses personnes même absentes : pour ouvrir ou fermer des fenêtres motorisées depuis un téléphone, ou pour une pièce technique.",
+            "max_duration": "Au-delà, « tu peux refermer » (ouverte depuis 30 min) même si l'air n'est pas encore renouvelé ; une ouverture automatique est refermée. 0 : pas de limite.",
+            "max_duration_cold": "Utilisée à la place quand il fait plus froid dehors que le seuil d'aération courte (10 °C par défaut). 0 : pas de limite."
+          }
+        },
+        "windows": {
+          "title": "Fenêtres motorisées",
+          "description": "Comment la pièce utilise ses fenêtres motorisées.",
+          "data": {
+            "window_mode": "Mode",
+            "auto_covers": "Fenêtres à piloter",
+            "open_position": "Position d'ouverture",
+            "dry_position": "Position pour assécher (facultatif)",
+            "cool_position": "Position pour rafraîchir (facultatif)",
+            "auto_reasons": "Ouvrir automatiquement pour",
+            "blockers": "Conditions qui empêchent d'ouvrir",
+            "blocker_states": "États bloquants (facultatif)",
+            "open_at_night": "Ouvrir aussi la nuit pour rafraîchir",
+            "notify_automatic": "Prévenir des ouvertures automatiques"
+          },
+          "data_description": {
+            "window_mode": "Notification : un bouton Ouvrir sur la proposition. Automatique : la pièce les ouvre et les referme seule. Désactivé : la pièce ne les commande jamais.",
+            "auto_covers": "Les fenêtres ouvertes et refermées en mode automatique. Les autres sont seulement surveillées.",
+            "open_position": "Position à l'ouverture. Exemple : 40 %, assez pour renouveler l'air sans laisser entrer la pluie fine.",
+            "dry_position": "Position pour assécher. Vide : la position d'ouverture.",
+            "cool_position": "Position pour rafraîchir. Exemple : 30 %. Vide : la position d'ouverture. Avec les deux raisons, la plus grande des deux.",
+            "auto_reasons": "Les raisons pour lesquelles la pièce peut ouvrir seule.",
+            "blockers": "Par exemple une alarme ou un input_boolean « absence ». Tant que l'une bloque, rien ne s'ouvre, et ce que la pièce a ouvert est refermé.",
+            "blocker_states": "États qui bloquent, pour toutes les conditions ci-dessus. Vide : une alarme bloque sauf si elle est désarmée, les autres entités bloquent quand elles sont allumées. Une entité indisponible bloque toujours.",
+            "open_at_night": "Permet à la pièce de rafraîchir seule la nuit. Sinon la nuit referme ce qu'elle a ouvert (le rafraîchissement de nuit peut prendre le relais).",
+            "notify_automatic": "Une notification à l'ouverture (avec un bouton Fermer) et à la fermeture, avec la raison."
           }
         }
       },
@@ -340,7 +382,8 @@
         "name_required": "Indiquez un nom.",
         "name_exists": "Une pièce porte déjà ce nom.",
         "temperature_required": "Choisissez au moins un capteur de température.",
-        "humidity_required": "Choisissez au moins un capteur d'humidité."
+        "humidity_for_absolute": "L'humidité absolue demande aussi un capteur d'humidité relative.",
+        "reasons_required": "Choisissez au moins une raison en mode automatique."
       },
       "abort": {
         "reconfigure_successful": "La pièce a été modifiée."
@@ -366,6 +409,19 @@
         "today": "Aujourd'hui",
         "yesterday": "Hier",
         "custom": "Dates choisies"
+      }
+    },
+    "window_mode": {
+      "options": {
+        "notify": "Notification (bouton Ouvrir)",
+        "automatic": "Automatique",
+        "off": "Désactivé"
+      }
+    },
+    "auto_reasons": {
+      "options": {
+        "dry": "Assécher",
+        "cool": "Rafraîchir"
       }
     }
   },
@@ -434,6 +490,49 @@
             "name": "Fenêtres"
           }
         }
+      },
+      "automatic_opening": {
+        "name": "Ouverture automatique",
+        "state_attributes": {
+          "windows": {
+            "name": "Fenêtres"
+          },
+          "position": {
+            "name": "Position"
+          },
+          "since": {
+            "name": "Depuis"
+          },
+          "reasons": {
+            "name": "Raisons"
+          },
+          "closes_at": {
+            "name": "Fermeture prévue"
+          },
+          "last_close_reason": {
+            "name": "Dernière raison de fermeture",
+            "state": {
+              "close_advice": "Air renouvelé",
+              "max_duration": "Durée maximale atteinte",
+              "night": "Nuit",
+              "blocked": "Bloqué",
+              "rain": "Pluie",
+              "wind": "Vent fort",
+              "manual": "Reprise en main",
+              "disabled": "Mode automatique désactivé"
+            }
+          }
+        }
+      }
+    },
+    "select": {
+      "window_mode": {
+        "name": "Mode des fenêtres",
+        "state": {
+          "notify": "Notification (bouton Ouvrir)",
+          "automatic": "Automatique",
+          "off": "Désactivé"
+        }
       }
     },
     "sensor": {
@@ -456,7 +555,8 @@
               "cooled": "Pièce rafraîchie",
               "outdoor_warmer": "Dehors plus chaud que dedans",
               "cool_plateau": "La température ne baisse plus",
-              "room_cold": "La pièce se refroidit"
+              "room_cold": "La pièce se refroidit",
+              "too_long": "Ouverte depuis trop longtemps"
             }
           }
         }
@@ -755,6 +855,9 @@
       },
       "outdoor_dew_point": {
         "name": "Point de rosée (extérieur)"
+      },
+      "time_to_close": {
+        "name": "Temps restant avant fermeture"
       }
     },
     "switch": {
@@ -808,11 +911,15 @@
     },
     "open_windows": {
       "name": "Ouvrir les fenêtres",
-      "description": "Ouvre les fenêtres motorisées de pièces (jamais sous la pluie ni par vent fort).",
+      "description": "Ouvre les fenêtres motorisées de pièces (jamais sous la pluie ni par vent fort). Pas les pièces dont le mode des fenêtres est désactivé.",
       "fields": {
         "rooms": {
           "name": "Pièces",
           "description": "Noms des pièces. Toutes les pièces avec fenêtres motorisées si vide."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Position d'ouverture. Vide : la position d'ouverture de la pièce."
         }
       }
     },
@@ -855,6 +962,14 @@
     "no_notify_target": {
       "title": "Aération : personne ne peut être notifié",
       "description": "Aucune personne configurée n'a de téléphone avec l'application compagnon. Les notifications passent par les notifications Home Assistant. Associez un téléphone à chaque personne, ou choisissez un autre mode d'envoi dans les réglages."
+    },
+    "missing_blocker": {
+      "title": "Aération : une condition de {room} n'existe pas",
+      "description": "Ces conditions de {room} n'existent pas : {entities}. Une condition absente bloque l'ouverture automatique. Modifiez la pièce."
+    },
+    "no_automatic_window": {
+      "title": "Aération : {room} n'a aucune fenêtre motorisée disponible",
+      "description": "{room} est en mode automatique mais aucune de ses fenêtres à piloter n'est disponible. Vérifiez les fenêtres ou modifiez la pièce."
     }
   }
 }

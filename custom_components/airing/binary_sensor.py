@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import AiringConfigEntry, AiringCoordinator, RoomConfig
-from .entity import AiringEntity, AiringRoomEntity
+from .entity import AiringEntity, AiringRoomEntity, remove_stale_entities
 
 PARALLEL_UPDATES = 0
 
@@ -33,13 +33,15 @@ async def async_setup_entry(
         ]
     )
     for room in coordinator.rooms.values():
-        async_add_entities(
-            [
-                OpportunitySensor(coordinator, room),
-                RoomOpenSensor(coordinator, room),
-            ],
-            config_subentry_id=room.room_id,
-        )
+        entities: list[BinarySensorEntity] = [
+            OpportunitySensor(coordinator, room),
+            RoomOpenSensor(coordinator, room),
+        ]
+        if room.covers:
+            entities.append(AutomaticOpeningSensor(coordinator, room))
+        else:
+            remove_stale_entities(hass, "binary_sensor", room, ["automatic_opening"])
+        async_add_entities(entities, config_subentry_id=room.room_id)
 
 
 class OpportunitySensor(AiringRoomEntity, BinarySensorEntity):
@@ -168,3 +170,33 @@ class NightCoolingSensor(AiringEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the windows it opened."""
         return {"windows": list(self.coordinator.cooling.opened)}
+
+
+class AutomaticOpeningSensor(AiringRoomEntity, BinarySensorEntity):
+    """On while the room keeps windows it opened by itself."""
+
+    _attr_device_class = BinarySensorDeviceClass.WINDOW
+
+    def __init__(self, coordinator: AiringCoordinator, room: RoomConfig) -> None:
+        """Initialize."""
+        super().__init__(coordinator, room, "automatic_opening")
+
+    @property
+    def is_on(self) -> bool:
+        """Return True during an automatic opening."""
+        return self.room.room_id in self.coordinator.auto
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the windows, the position, the reasons and the closing time."""
+        room_id = self.room.room_id
+        opening = self.coordinator.auto.get(room_id)
+        closes_at = self.coordinator.closes_at(room_id)
+        return {
+            "windows": list(opening.windows) if opening else [],
+            "position": opening.position if opening else None,
+            "since": opening.since.isoformat() if opening else None,
+            "reasons": list(opening.reasons) if opening else [],
+            "closes_at": closes_at.isoformat() if closes_at else None,
+            "last_close_reason": self.coordinator.auto_last_close.get(room_id),
+        }
