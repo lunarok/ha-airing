@@ -864,6 +864,20 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             and self.tracked.get(room_id, True)
         ]
 
+    def _close_room_text(self, room_id: str) -> str:
+        tracker = self.trackers[room_id]
+        readings = tracker.readings
+        why = texts.close_reason_text(
+            self.lang,
+            tracker.close_reason,
+            temperature=readings.temperature,
+            humidity=readings.humidity,
+            absolute_humidity=readings.absolute_humidity,
+            outdoor_temperature=self.outdoor.temperature,
+            outdoor_absolute_humidity=self.outdoor.absolute_humidity,
+        )
+        return texts.text(self.lang, "close_room", room=tracker.name, why=why)
+
     async def _async_update_close(self) -> None:
         state = self.notifications
         closing = self._closing_rooms()
@@ -881,18 +895,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         if not due:
             return
         for rooms, persons in self._groups(due).items():
-            parts = [
-                texts.text(
-                    self.lang,
-                    "close_room",
-                    room=self.trackers[room_id].name,
-                    inside=texts.number(
-                        self.lang, self.trackers[room_id].readings.absolute_humidity
-                    ),
-                    outside=texts.number(self.lang, self.outdoor.absolute_humidity),
-                )
-                for room_id in rooms
-            ]
+            parts = [self._close_room_text(room_id) for room_id in rooms]
             motorized = [r for r in rooms if self.rooms[r].covers]
             per_room, single = self._buttons(
                 motorized, ACTION_CLOSE_PREFIX, ACTION_CLOSE_ALL, "close_button"
@@ -1370,6 +1373,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                     if t.active_since
                     else None,
                     "advice": t.advice,
+                    "close_reason": t.close_reason,
                     "open_since": t.open_since.isoformat() if t.open_since else None,
                 }
                 for room_id, t in self.trackers.items()

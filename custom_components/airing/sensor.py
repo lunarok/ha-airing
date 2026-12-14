@@ -35,6 +35,7 @@ class RoomSensorDescription(SensorEntityDescription):
     """Describe a room sensor."""
 
     value_fn: Callable[[AiringCoordinator, RoomTracker], Any]
+    attr_fn: Callable[[RoomTracker], dict[str, Any]] | None = None
 
 
 def _rounded(value: float | None, digits: int = 2) -> float | None:
@@ -48,6 +49,7 @@ ROOM_SENSORS: tuple[RoomSensorDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=ADVICE_OPTIONS,
         value_fn=lambda c, t: t.advice,
+        attr_fn=lambda t: {"close_reason": t.close_reason},
     ),
     RoomSensorDescription(
         key="absolute_humidity",
@@ -345,6 +347,13 @@ class AiringRoomSensor(AiringRoomEntity, SensorEntity):
     def native_value(self) -> Any:
         """Return the value."""
         return self.entity_description.value_fn(self.coordinator, self.tracker)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the attributes."""
+        if self.entity_description.attr_fn is None:
+            return None
+        return self.entity_description.attr_fn(self.tracker)
 
 
 class OutdoorAbsoluteHumiditySensor(AiringEntity, SensorEntity):

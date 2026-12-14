@@ -22,7 +22,15 @@ _TEXTS: dict[str, dict[str, str]] = {
         "duration_short": "5 to 10 min with the window wide open.",
         "duration_long": "15 to 30 min with the window wide open.",
         "close": "🪟 You can close: {rooms}.",
-        "close_room": "{room} ({inside} g/m³, {outside} outside)",
+        "close_room": "{room} ({why})",
+        "close_rain": "rain",
+        "close_dried": "air dried: {inside} g/m³ vs {outside} outside",
+        "close_humidity_back": "humidity back to {humidity} %",
+        "close_dry_plateau": "humidity no longer dropping: {inside} g/m³ vs {outside} outside",
+        "close_cooled": "room cooled to {temperature} °C",
+        "close_outdoor_warmer": "warmer outside than inside: {outdoor} °C vs {temperature} °C",
+        "close_cool_plateau": "temperature no longer dropping: {temperature} °C",
+        "close_room_cold": "room getting cold: {temperature} °C",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Useful airings:",
@@ -58,7 +66,15 @@ _TEXTS: dict[str, dict[str, str]] = {
         "duration_short": "5 à 10 min fenêtre grande ouverte.",
         "duration_long": "15 à 30 min fenêtre grande ouverte.",
         "close": "🪟 Tu peux refermer : {rooms}.",
-        "close_room": "{room} ({inside} g/m³, {outside} dehors)",
+        "close_room": "{room} ({why})",
+        "close_rain": "pluie",
+        "close_dried": "air asséché : {inside} g/m³ contre {outside} dehors",
+        "close_humidity_back": "humidité revenue à {humidity} %",
+        "close_dry_plateau": "l'humidité ne baisse plus : {inside} g/m³ contre {outside} dehors",
+        "close_cooled": "pièce rafraîchie à {temperature} °C",
+        "close_outdoor_warmer": "dehors plus chaud que dedans : {outdoor} °C contre {temperature} °C",
+        "close_cool_plateau": "la température ne baisse plus : {temperature} °C",
+        "close_room_cold": "la pièce se refroidit : {temperature} °C",
         "ok": "Ok",
         "ok_room": "Ok {room}",
         "useful_header": "Aérations utiles :",
@@ -107,6 +123,28 @@ def number(lang: str, value: float | None, digits: int = 1) -> str:
     if language(lang) == "fr":
         formatted = formatted.replace(".", ",")
     return formatted
+
+
+def close_reason_text(
+    lang: str,
+    reason: str | None,
+    *,
+    temperature: float | None,
+    humidity: float | None,
+    absolute_humidity: float | None,
+    outdoor_temperature: float | None,
+    outdoor_absolute_humidity: float | None,
+) -> str:
+    """Return why the room can be closed, with the values."""
+    return text(
+        lang,
+        f"close_{reason or 'dried'}",
+        inside=number(lang, absolute_humidity),
+        outside=number(lang, outdoor_absolute_humidity),
+        humidity=number(lang, humidity, 0),
+        temperature=number(lang, temperature),
+        outdoor=number(lang, outdoor_temperature),
+    )
 
 
 def reason_text(

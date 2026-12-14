@@ -189,8 +189,11 @@
           "dry_humidity_min": "Dry: relative humidity from",
           "dry_excess_min": "Dry: humidity excess from",
           "close_excess_max": "Close: excess below",
-          "close_outdoor_max": "Close: outdoor below",
+          "close_outdoor_max": "Cold outside below",
           "close_min_open": "Close: open for at least",
+          "close_plateau": "Close: humidity drop under",
+          "close_cool_margin": "Close: room cooled by",
+          "comfort_min": "Minimum comfort temperature",
           "delay_on": "Delay before an opportunity",
           "delay_off": "Delay before ending it",
           "missed_min_duration": "Missed opportunity from",
@@ -204,9 +207,12 @@
           "cool_delta": "Outdoor must be at most indoor minus this value.",
           "dry_humidity_min": "Indoor relative humidity that starts a drying opportunity.",
           "dry_excess_min": "Indoor minus outdoor absolute humidity.",
-          "close_excess_max": "Suggest closing when the excess drops below this value…",
-          "close_outdoor_max": "…and it is colder than this outside.",
+          "close_excess_max": "Air dried: suggest closing when the excess drops below this value, whatever the outdoor temperature.",
+          "close_outdoor_max": "Below this outdoor temperature, a window opened without an opportunity is advised to close when the room gets cold.",
           "close_min_open": "Never suggest closing before this delay.",
+          "close_plateau": "Opened to dry: suggest closing when absolute humidity dropped less than this in 10 min. Example: 0.2 g/m³.",
+          "close_cool_margin": "Opened to cool: suggest closing once the room is this much below the cooling threshold. Example: 2 °C with a threshold of 25 °C closes at 23 °C.",
+          "comfort_min": "Opened without an opportunity while it is cold outside: suggest closing when the room falls below this temperature.",
           "delay_on": "Conditions must last this long.",
           "delay_off": "Conditions must be gone this long.",
           "missed_min_duration": "An opportunity this long with everything closed counts as missed.",
@@ -438,6 +444,21 @@
           "open_to_dry": "Open to dry",
           "close": "You can close",
           "nothing": "Nothing to do"
+        },
+        "state_attributes": {
+          "close_reason": {
+            "name": "Why close",
+            "state": {
+              "rain": "Rain",
+              "dried": "Air dried",
+              "humidity_back": "Humidity back to normal",
+              "dry_plateau": "Humidity no longer dropping",
+              "cooled": "Room cooled",
+              "outdoor_warmer": "Warmer outside than inside",
+              "cool_plateau": "Temperature no longer dropping",
+              "room_cold": "Room getting cold"
+            }
+          }
         }
       },
       "absolute_humidity": {

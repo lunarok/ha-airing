@@ -40,8 +40,9 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 |---|---|
 | 0.1 ✓ | Pièces, calculs, occasions (assécher et rafraîchir), conseils, notifications de proposition et « tu peux refermer », boutons Ok, personnes présentes uniquement, plusieurs capteurs par pièce, journal persistant, `get_journal`, diagnostics, réparations |
 | 0.2 ✓ | Fenêtres motorisées (bouton « Ouvrir »), personnes autorisées par pièce, toutes les valeurs de confort (indice de chaleur, niveau de confort…), fenêtres oubliées, rafraîchissement de nuit |
-| 0.3 | Carte Lovelace |
-| 0.4 | Rafraîchissement d'été |
+| 0.2.1 ✓ | « Tu peux refermer » en toute saison, selon la raison de l'ouverture ; registre des appareils de Home Assistant 2026.8+ |
+| 0.3 | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce |
+| 0.4 | Carte Lovelace |
 
 ## Licence
 

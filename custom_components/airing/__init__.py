@@ -30,19 +30,36 @@ async def async_setup_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> bo
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
-    _assign_areas(hass, coordinator)
+    _assign_areas(hass, entry, coordinator)
     # Entities restore the room switches: evaluate again with their state.
     await coordinator.async_evaluate()
     return True
 
 
-def _assign_areas(hass: HomeAssistant, coordinator: AiringCoordinator) -> None:
+def _room_device(
+    dev_reg: dr.DeviceRegistry, entry_id: str, room_id: str
+) -> dr.DeviceEntry | None:
+    """Return the device of a room, owned by this config entry.
+
+    Home Assistant 2026.8 scoped device identifiers to their config entry and
+    deprecated `async_get_device`; older versions only have the latter.
+    """
+    identifier = (DOMAIN, room_id)
+    get_by_identifier = getattr(dev_reg, "async_get_device_by_identifier", None)
+    if get_by_identifier is not None:
+        return get_by_identifier(identifier, entry_id)
+    return dev_reg.async_get_device(identifiers={identifier})
+
+
+def _assign_areas(
+    hass: HomeAssistant, entry: AiringConfigEntry, coordinator: AiringCoordinator
+) -> None:
     """Put each room device in the area chosen for the room."""
     dev_reg = dr.async_get(hass)
     for room in coordinator.rooms.values():
         if not room.area:
             continue
-        device = dev_reg.async_get_device(identifiers={(DOMAIN, room.room_id)})
+        device = _room_device(dev_reg, entry.entry_id, room.room_id)
         if device is not None and device.area_id != room.area:
             dev_reg.async_update_device(device.id, area_id=room.area)
 

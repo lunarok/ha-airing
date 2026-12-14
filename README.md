@@ -40,8 +40,9 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 |---|---|
 | 0.1 ✓ | Rooms, calculations, opportunities (dry and cool), advice, proposal and "you can close" notifications, Ok buttons, people at home only, several sensors per room, persistent journal, `get_journal`, diagnostics, repairs |
 | 0.2 ✓ | Motorized windows ("Open" button), authorized people per room, all comfort values (heat index, comfort level…), forgotten windows, night cooling |
-| 0.3 | Lovelace card |
-| 0.4 | Summer cooling |
+| 0.2.1 ✓ | "You can close" in every season, following the reason of the opening; Home Assistant 2026.8+ device registry |
+| 0.3 | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room |
+| 0.4 | Lovelace card |
 
 ## License
 

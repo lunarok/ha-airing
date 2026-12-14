@@ -189,8 +189,11 @@
           "dry_humidity_min": "Assécher : humidité relative à partir de",
           "dry_excess_min": "Assécher : excès d'humidité à partir de",
           "close_excess_max": "Refermer : excès sous",
-          "close_outdoor_max": "Refermer : extérieur sous",
+          "close_outdoor_max": "Froid dehors : sous",
           "close_min_open": "Refermer : ouvert depuis au moins",
+          "close_plateau": "Refermer : baisse d'humidité sous",
+          "close_cool_margin": "Refermer : pièce rafraîchie de",
+          "comfort_min": "Température minimale de confort",
           "delay_on": "Délai avant une occasion",
           "delay_off": "Délai avant de la retirer",
           "missed_min_duration": "Occasion manquée à partir de",
@@ -204,9 +207,12 @@
           "cool_delta": "L'extérieur doit être au plus l'intérieur moins cette valeur.",
           "dry_humidity_min": "Humidité relative intérieure qui déclenche une occasion d'assécher.",
           "dry_excess_min": "Humidité absolue intérieure moins extérieure.",
-          "close_excess_max": "Proposer de refermer quand l'excès passe sous cette valeur…",
-          "close_outdoor_max": "…et qu'il fait plus froid que cela dehors.",
+          "close_excess_max": "Air asséché : proposer de refermer quand l'excès passe sous cette valeur, quelle que soit la température extérieure.",
+          "close_outdoor_max": "Sous cette température extérieure, une fenêtre ouverte sans occasion est à refermer quand la pièce se refroidit.",
           "close_min_open": "Jamais de proposition de refermer avant ce délai.",
+          "close_plateau": "Ouverte pour assécher : proposer de refermer quand l'humidité absolue a baissé de moins que cela en 10 min. Exemple : 0,2 g/m³.",
+          "close_cool_margin": "Ouverte pour rafraîchir : proposer de refermer quand la pièce est descendue de cette valeur sous le seuil de rafraîchissement. Exemple : 2 °C avec un seuil de 25 °C referme à 23 °C.",
+          "comfort_min": "Ouverte sans occasion quand il fait froid dehors : proposer de refermer quand la pièce passe sous cette température.",
           "delay_on": "Les conditions doivent durer aussi longtemps.",
           "delay_off": "Les conditions doivent avoir disparu aussi longtemps.",
           "missed_min_duration": "Une occasion aussi longue, tout fermé, compte comme manquée.",
@@ -438,6 +444,21 @@
           "open_to_dry": "Ouvrir pour assécher",
           "close": "Tu peux refermer",
           "nothing": "Rien à faire"
+        },
+        "state_attributes": {
+          "close_reason": {
+            "name": "Pourquoi refermer",
+            "state": {
+              "rain": "Pluie",
+              "dried": "Air asséché",
+              "humidity_back": "Humidité revenue à la normale",
+              "dry_plateau": "L'humidité ne baisse plus",
+              "cooled": "Pièce rafraîchie",
+              "outdoor_warmer": "Dehors plus chaud que dedans",
+              "cool_plateau": "La température ne baisse plus",
+              "room_cold": "La pièce se refroidit"
+            }
+          }
         }
       },
       "absolute_humidity": {
