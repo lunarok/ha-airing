@@ -1,5 +1,47 @@
 # Changelog
 
+## v1.1.0 (2026-12-15)
+
+### English
+
+#### New
+
+- **Forgotten windows letting the heat in** (summer): a window open for 15 min while it is at least 1 °C warmer outside than inside, with more than 24 °C inside, is reported: "🌡️ It is 31.0 °C outside and 25.0 °C inside (Bedroom): close Bedroom window to keep the cool." Same recipients, tag and hourly reminder as the other forgotten windows; removed when the window is closed or once it is no longer warmer outside.
+- Inside is the temperature of the window's room; for the other windows, new optional reference sensors, otherwise the mean of the rooms.
+- Not reported when the room was opened to cool or to dry it (the "you can close" advice handles it), nor during the night cooling.
+- **Motorized windows**: opened by hand, they get the notification with a **Close** button (`AIRING_HEAT_CLOSE`). Opened by a room in automatic mode to renew the air, the room closes them with the new cause `heat_in` and does not open them again for that while it is warmer outside. Windows of a room in mode Off are left alone.
+- New **Report the heat coming in** switch, and new settings in Forgotten windows (delay, margin, summer comfort, indoor temperature of the other windows).
+- **Cold, optional**: "also colder outside than inside by" (0 by default: unchanged).
+- The `airing_window_forgotten` event gains `heat`, `outdoor` and `indoor`; the Forgotten windows sensor gains `window_reasons`; the card shows one chip per reason with its icon.
+
+#### Fixes
+
+- None.
+
+#### Breaking changes
+
+- None. After the update, the **Report the heat coming in** switch is **off** (entry migrated to version 1.3): nothing changes until you turn it on. It is on for a new installation. The cold case is unchanged.
+
+### Français
+
+#### Nouveautés
+
+- **Fenêtres oubliées qui font entrer la chaleur** (été) : une fenêtre ouverte depuis 15 min alors qu'il fait au moins 1 °C de plus dehors que dedans, avec plus de 24 °C dedans, est signalée : « 🌡️ Il fait 31,0 °C dehors et 25,0 °C dedans (Chambre) : ferme Fenêtre chambre pour garder la fraîcheur. » Mêmes destinataires, même tag et même rappel toutes les heures que les autres fenêtres oubliées ; retirée quand la fenêtre est refermée ou dès qu'il ne fait plus plus chaud dehors.
+- Dedans, c'est la température de la pièce de la fenêtre ; pour les autres fenêtres, de nouveaux capteurs de référence facultatifs, sinon la moyenne des pièces.
+- Rien n'est signalé quand la pièce a été ouverte pour la rafraîchir ou l'assécher (le conseil « tu peux refermer » s'en charge), ni pendant le rafraîchissement de nuit.
+- **Fenêtres motorisées** : ouvertes à la main, elles reçoivent la notification avec un bouton **Fermer** (`AIRING_HEAT_CLOSE`). Ouvertes par une pièce en mode automatique pour renouveler l'air, la pièce les referme avec la nouvelle cause `heat_in` et ne les rouvre pas pour ça tant qu'il fait plus chaud dehors. Les fenêtres d'une pièce en mode Désactivé sont laissées tranquilles.
+- Nouvel interrupteur **Signaler la chaleur qui entre**, et nouveaux réglages dans Fenêtres oubliées (délai, écart, confort d'été, température intérieure des autres fenêtres).
+- **Froid, facultatif** : « aussi plus froid dehors que dedans de » (0 par défaut : inchangé).
+- L'événement `airing_window_forgotten` gagne `heat`, `outdoor` et `indoor` ; le capteur Fenêtres oubliées gagne `window_reasons` ; la carte affiche une puce par raison avec son icône.
+
+#### Corrections
+
+- Aucune.
+
+#### Changements cassants
+
+- Aucun. Après la mise à jour, l'interrupteur **Signaler la chaleur qui entre** est **éteint** (entrée migrée en version 1.3) : rien ne change tant que vous ne l'allumez pas. Il est allumé pour une nouvelle installation. Le cas du froid est inchangé.
+
 ## v1.0.1 (2026-12-14)
 
 ### English
