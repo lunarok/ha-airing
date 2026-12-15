@@ -99,6 +99,12 @@
         "state": {
           "on": "mdi:bell-off"
         }
+      },
+      "forgotten_heat": {
+        "default": "mdi:sun-thermometer",
+        "state": {
+          "off": "mdi:sun-thermometer-outline"
+        }
       }
     }
   },

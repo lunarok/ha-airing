@@ -50,8 +50,9 @@ The values of the Thermal Comfort integration, for each room and for outdoors (o
 | Someone at home | `binary_sensor` (attribute `persons`) |
 | Outdoor absolute humidity | `sensor`, g/m³ |
 | Outdoor dew point and comfort values | `sensor` (see above) |
-| Forgotten windows | `binary_sensor` (problem); attributes `windows`, `reasons` (`rain`, `cold`) |
+| Forgotten windows | `binary_sensor` (problem); attributes `windows`, `reasons` (`rain`, `cold`, `heat`), `window_reasons` (reason per window) |
 | Night cooling | `switch` (off by default) |
+| Report the heat coming in | `switch` (on for a new installation, off after updating from 1.0) |
 | Night cooling running | `binary_sensor`; attribute `windows` (the ones it opened) |
 | Night cooling indoor temperature | `sensor`, °C (average of its sensors) |
 | Suspend notifications | `switch` (holidays) |

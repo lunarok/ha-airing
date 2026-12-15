@@ -232,19 +232,29 @@
       },
       "forgotten": {
         "title": "Forgotten windows",
-        "description": "The contact sensors of the rooms are watched, plus the windows below. Motorized windows are closed by the rain and wind safety instead.",
+        "description": "The contact sensors of the rooms are watched, plus the windows below: in the rain, in the cold and when they let the heat in. The motorized windows are watched for the heat only (the rain and wind safety closes them); the ones Airing opened, it closes by itself. Turn the heat case on or off with the \"Report the heat coming in\" switch.",
         "data": {
           "extra_windows": "Other windows",
+          "forgotten_indoor_temperature": "Indoor temperature of the other windows",
           "forgotten_rain_delay": "Rain: opened in the rain after",
           "forgotten_cold_after": "Cold: open for",
           "forgotten_cold_outdoor": "Cold: outdoor below",
+          "forgotten_cold_delta": "Cold: also colder outside than inside by",
+          "forgotten_heat_after": "Heat: open for",
+          "forgotten_heat_delta": "Heat: warmer outside than inside by",
+          "forgotten_heat_indoor_min": "Heat: inside above",
           "forgotten_reminder": "Reminder every"
         },
         "data_description": {
           "extra_windows": "Contact sensors of windows outside the rooms (kitchen, bathroom…).",
+          "forgotten_indoor_temperature": "Compared with the outdoor temperature for the other windows. Empty: the mean of the rooms.",
           "forgotten_rain_delay": "A window opened while it rains is reported after this delay. One already open when the rain starts is reported at once.",
           "forgotten_cold_after": "A window open this long in the cold is reported.",
           "forgotten_cold_outdoor": "It is cold below this outdoor temperature.",
+          "forgotten_cold_delta": "Optional: a window is reported for the cold only when the room (or the house) is warmer than outside by at least this much. 0: the outdoor threshold alone.",
+          "forgotten_heat_after": "A window open this long while it is warmer outside than inside is reported (\"close to keep the cool\"). Not while the room is open to cool or dry it, nor during the night cooling.",
+          "forgotten_heat_delta": "It must be at least this much warmer outside than inside. The report goes away once it is no longer warmer outside.",
+          "forgotten_heat_indoor_min": "Only when the room (or the house) is warmer than this: below, the heat is welcome.",
           "forgotten_reminder": "Remind while windows stay forgotten."
         }
       },
@@ -490,8 +500,12 @@
             "name": "Reasons",
             "state": {
               "rain": "Rain",
-              "cold": "Cold"
+              "cold": "Cold",
+              "heat": "Heat"
             }
+          },
+          "window_reasons": {
+            "name": "Reason per window"
           }
         }
       },
@@ -531,7 +545,8 @@
               "rain": "Rain",
               "wind": "Strong wind",
               "manual": "Taken over by hand",
-              "disabled": "Automatic mode off"
+              "disabled": "Automatic mode off",
+              "heat_in": "Warmer outside"
             }
           }
         }
@@ -887,6 +902,9 @@
       },
       "night_cooling": {
         "name": "Night cooling"
+      },
+      "forgotten_heat": {
+        "name": "Report the heat coming in"
       }
     }
   },

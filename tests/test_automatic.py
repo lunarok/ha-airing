@@ -469,7 +469,8 @@ async def test_migration_from_0_2(
         ],
     )
     await start(hass, entry)
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
+    assert entry.options["forgotten_heat"] is False
     bedroom = entry.subentries["room0"].data
     assert bedroom["window_mode"] == "notify"
     assert bedroom["notify_away"] is True

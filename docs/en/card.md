@@ -26,7 +26,7 @@ That is enough: Airing has a single entry, and the card finds its rooms by itsel
 - Buttons, as on the notifications: **Ok** (silences the proposal for this room), **Open** (opens its motorized windows, refused in the rain or strong wind), **Close** (closes its motorized windows; for an automatic opening, the room lets them go).
 - A room whose following is switched off is dimmed.
 
-**House banner**: outdoor temperature, rain, gusts, night, someone at home, **forgotten windows** (red), night cooling in progress, and two switches: night cooling and notifications.
+**House banner**: outdoor temperature, rain, gusts, night, someone at home, **forgotten windows** (red, one chip per reason with its icon: rain, cold, heat), night cooling in progress, and two switches: night cooling and notifications.
 
 **Today's journal**: one timeline per room from midnight to midnight, with the openings (bars), **automatic openings** (striped bars), the current opportunity (hatched) and missed opportunities (orange), a red line for now, a one-line summary ("3 opening(s), 2 useful · 1 automatic · 1 missed opportunity(ies)") and the last openings with their effect (absolute humidity before → after, or temperature for a room without humidity).
 

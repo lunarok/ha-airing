@@ -129,7 +129,7 @@ class SomeoneHomeSensor(AiringEntity, BinarySensorEntity):
 
 
 class ForgottenWindowsSensor(AiringEntity, BinarySensorEntity):
-    """On when a window is forgotten open in the rain or the cold."""
+    """On when a window is forgotten open in the rain, the cold or the heat."""
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
@@ -149,6 +149,7 @@ class ForgottenWindowsSensor(AiringEntity, BinarySensorEntity):
         return {
             "windows": sorted(forgotten.forgotten),
             "reasons": forgotten.reasons,
+            "window_reasons": dict(sorted(forgotten.forgotten.items())),
         }
 
 

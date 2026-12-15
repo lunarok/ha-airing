@@ -147,13 +147,23 @@ Settings → Devices & services → Airing → **Configure**: outdoor and presen
 
 ### Forgotten windows
 
-The contact sensors of every room are watched, plus **Other windows** (kitchen, bathroom… windows outside the rooms). Motorized windows are left to the safety below.
+The contact sensors of every room are watched, plus **Other windows** (kitchen, bathroom… windows outside the rooms). For the rain and the cold, motorized windows are left to the safety below.
 
 | Setting | Default |
 |---|---|
 | Rain: opened in the rain after | 2 min (a window already open when the rain starts is reported at once) |
 | Cold: open for / outdoor below | 30 min / 15 °C |
+| Cold: also colder outside than inside by | 0 °C (off: the outdoor threshold alone) |
+| Heat: open for | 15 min |
+| Heat: warmer outside than inside by | 1 °C |
+| Heat: inside above | 24 °C |
+| Indoor temperature of the other windows | Empty: the mean of the rooms |
 | Reminder every | 60 min |
+
+**Heat coming in** (summer): a window open for 15 min while it is at least 1 °C warmer outside than inside, with more than 24 °C inside, is reported: "🌡️ It is 31.0 °C outside and 25.0 °C inside (Bedroom): close Bedroom window to keep the cool." Inside is the temperature of the window's room; for the other windows, the reference sensors or the mean of the rooms. It is not reported when the room was opened to cool or to dry it (the "you can close" advice takes care of it), nor during the night cooling. The report goes away when the window is closed or once it is no longer warmer outside.
+
+- Motorized windows of the rooms (Notify or Automatic mode) and the night cooling windows are watched for the heat too. Opened by hand, they get the notification with a **Close** button. Opened by a room in automatic mode, the room closes them itself (cause `heat_in`) and does not open them again while it is warmer outside, except to cool or to dry.
+- Turned on and off with the **Report the heat coming in** switch: on for a new installation, **off after updating from 1.0** (no change until you turn it on).
 
 The notification goes to the people at home (everyone when nobody is at home) and is removed when the windows are closed.
 

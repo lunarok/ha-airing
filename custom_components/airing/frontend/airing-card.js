@@ -7,7 +7,7 @@
  * exported, so they are tested on fixed data without a browser.
  */
 
-export const CARD_VERSION = "1.0.0";
+export const CARD_VERSION = "1.1.0";
 
 const STRINGS = {
   en: {
@@ -54,6 +54,7 @@ const STRINGS = {
     forgotten: "Forgotten: {windows}",
     forgotten_rain: "rain",
     forgotten_cold: "cold",
+    forgotten_heat: "heat",
     night_cooling: "Night cooling",
     night_cooling_active: "Night cooling: {windows}",
     notifications: "Notifications",
@@ -125,6 +126,7 @@ const STRINGS = {
     forgotten: "Oubliées : {windows}",
     forgotten_rain: "pluie",
     forgotten_cold: "froid",
+    forgotten_heat: "chaleur",
     night_cooling: "Rafraîchissement de nuit",
     night_cooling_active: "Rafraîchissement de nuit : {windows}",
     notifications: "Notifications",
@@ -341,6 +343,13 @@ export function renderRoom(room, data, config, opts) {
 
 // ---------------------------------------------------------------- house
 
+const FORGOTTEN_REASONS = ["rain", "cold", "heat"];
+const FORGOTTEN_ICONS = {
+  rain: "mdi:weather-pouring",
+  cold: "mdi:snowflake-thermometer",
+  heat: "mdi:sun-thermometer",
+};
+
 function chip(text, cls = "", icon = "", attrs = "") {
   const tag = attrs ? "button" : "span";
   return `<${tag} class="chip ${cls}"${attrs}>${
@@ -384,11 +393,14 @@ export function renderHouse(data, opts) {
       ? chip(t(lang, "someone_home"), "", "mdi:home-account")
       : chip(t(lang, "nobody_home"), "", "mdi:home-outline"),
   );
-  if (house.forgotten && house.forgotten.length) {
-    const windows = house.forgotten
+  // One chip per reason, with the icon of the reason.
+  for (const reason of FORGOTTEN_REASONS) {
+    const forgotten = (house.forgotten || []).filter((f) => f.reason === reason);
+    if (!forgotten.length) continue;
+    const windows = forgotten
       .map((f) => `${f.name} (${t(lang, `forgotten_${f.reason}`)})`)
       .join(", ");
-    chips.push(chip(t(lang, "forgotten", { windows }), "error", "mdi:window-open-variant"));
+    chips.push(chip(t(lang, "forgotten", { windows }), "error", FORGOTTEN_ICONS[reason]));
   }
   const cooling = house.night_cooling || {};
   if (cooling.active) {
