@@ -11,6 +11,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .card import async_register_card, async_setup_websocket
 from .const import (
+    CONF_FORGOTTEN_HEAT,
     CONF_NOTIFY_AWAY,
     CONF_OPENINGS,
     CONF_WINDOW_MODE,
@@ -31,7 +32,8 @@ PLATFORMS: list[Platform] = [
 ]
 
 # 1.1: up to 0.2.x. 1.2: rooms with a window mode and "notify even away".
-CURRENT_MINOR_VERSION = 2
+# 1.3: the heat case of the forgotten windows, off for older entries.
+CURRENT_MINOR_VERSION = 3
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -112,6 +114,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AiringConfigEntry) -> 
             # notified away from home: now a setting of the room.
             data.setdefault(CONF_NOTIFY_AWAY, bool(covers))
             hass.config_entries.async_update_subentry(entry, subentry, data=data)
+    if entry.minor_version < 3:
+        # Up to 1.0, no window was reported for the heat: it stays so until
+        # the switch is turned on. A new installation has it on.
+        options = {**entry.options}
+        options.setdefault(CONF_FORGOTTEN_HEAT, False)
+        hass.config_entries.async_update_entry(entry, options=options)
+    if entry.minor_version < CURRENT_MINOR_VERSION:
         hass.config_entries.async_update_entry(
             entry, minor_version=CURRENT_MINOR_VERSION
         )

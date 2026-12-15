@@ -25,7 +25,11 @@ async def async_setup_entry(
     """Set up the switches."""
     coordinator = entry.runtime_data
     async_add_entities(
-        [SuspendNotificationsSwitch(coordinator), NightCoolingSwitch(coordinator)]
+        [
+            SuspendNotificationsSwitch(coordinator),
+            NightCoolingSwitch(coordinator),
+            HeatInSwitch(coordinator),
+        ]
     )
     for room in coordinator.rooms.values():
         async_add_entities(
@@ -123,3 +127,29 @@ class NightCoolingSwitch(AiringEntity, SwitchEntity, RestoreEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Stop the night cooling: what it opened is closed."""
         await self.coordinator.async_set_cooling_enabled(False)
+
+
+class HeatInSwitch(AiringEntity, SwitchEntity):
+    """Report the windows letting the heat in (forgotten windows).
+
+    Kept in the options: on for a new installation, off after an update.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: AiringCoordinator) -> None:
+        """Initialize."""
+        super().__init__(coordinator, "forgotten_heat")
+
+    @property
+    def is_on(self) -> bool:
+        """Return True when the heat case is on."""
+        return self.coordinator.heat_enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Report the windows letting the heat in."""
+        await self.coordinator.async_set_heat_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Stop reporting them."""
+        await self.coordinator.async_set_heat_enabled(False)

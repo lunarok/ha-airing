@@ -12,7 +12,7 @@
 - **Motorized windows**: **Open** and **Close** buttons on the notifications, or a room in **automatic mode** that opens them by itself (to dry, to cool or to renew the air, at the position you choose) and closes what it opened when the air is renewed, after a maximum time, at night, when the alarm is armed, in the rain or the wind.
 - **Rooms without a hygrometer**: a room with a temperature sensor only can still be cooled (a landing or a bathroom under the roof).
 - **Night cooling**: opens the roof windows in the evening and at night when it is warm inside and cooler outside, and closes what it opened. **Rain and wind safety** closes every open motorized window.
-- **Forgotten windows**: alert when a window stays open in the rain or the cold.
+- **Forgotten windows**: alert when a window stays open in the rain, the cold, or lets the heat in on a summer day.
 - Says when you **can close** again.
 - Several sensors per room: averaged, and the others take over when one fails.
 - Persistent journal, `airing.get_journal` action with a ready-to-read summary.
@@ -47,6 +47,7 @@ Settings → Devices & services → Add integration → **Airing**. Then add one
 | 0.3 ✓ | Rooms without a humidity sensor, automatic opening and closing of motorized windows per room, maximum opening time reminder, "notify even away" per room |
 | 0.4 ✓ | Lovelace card: tiles per room with window mode, automatic opening and buttons, house banner, today's journal |
 | 1.0 ✓ | Optional CO2 sensors per room: "renew the air" opportunity, "you can close" when CO2 is back down, automatic mode, journal, card |
+| 1.1 ✓ | Forgotten windows letting the heat in (summer), with a switch; optional cold margin relative to the room |
 | Later | Weather forecast for the best moment |
 
 ## License

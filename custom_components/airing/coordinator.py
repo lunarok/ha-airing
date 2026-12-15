@@ -38,6 +38,7 @@ from . import calc, texts
 from .auto import AutoOpening, AutoWindow, is_blocking, opening_position
 from .const import (
     ACTION_CLOSE_ALL,
+    ACTION_CLOSE_HEAT,
     ACTION_CLOSE_PREFIX,
     ACTION_OK_ALL,
     ACTION_OK_PREFIX,
@@ -47,6 +48,7 @@ from .const import (
     AUTO_CLOSE_ADVICE,
     AUTO_CLOSE_BLOCKED,
     AUTO_CLOSE_DISABLED,
+    AUTO_CLOSE_HEAT_IN,
     AUTO_CLOSE_MANUAL,
     AUTO_CLOSE_MAX_DURATION,
     AUTO_CLOSE_NIGHT,
@@ -71,6 +73,8 @@ from .const import (
     CONF_DAY_VALUES,
     CONF_DRY_POSITION,
     CONF_EXTRA_WINDOWS,
+    CONF_FORGOTTEN_HEAT,
+    CONF_FORGOTTEN_INDOOR_TEMPERATURE,
     CONF_HUMIDITY,
     CONF_MAX_DURATION,
     CONF_MAX_DURATION_COLD,
@@ -112,6 +116,7 @@ from .const import (
     EVENT_WINDOWS_CLOSED,
     EVENT_WINDOWS_OPENED,
     FORGOTTEN_COLD,
+    FORGOTTEN_HEAT,
     FORGOTTEN_RAIN,
     MAX_BUTTONS,
     MAX_BUTTONS_PER_ROOM,
@@ -149,7 +154,7 @@ from .engine import (
     RoomTracker,
     Thresholds,
 )
-from .forgotten import ForgottenThresholds, ForgottenWindows
+from .forgotten import ForgottenThresholds, ForgottenWindows, heat_coming_in
 from .journal import TYPE_MISSED, TYPE_OPENING, Journal
 from .notifier import Notifier
 
@@ -399,6 +404,7 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             *opts.get(CONF_RAIN, []),
             *opts.get(CONF_WIND_GUST, []),
             *opts.get(CONF_EXTRA_WINDOWS, []),
+            *opts.get(CONF_FORGOTTEN_INDOOR_TEMPERATURE, []),
             *opts.get(CONF_COOLING_COVERS, []),
             *opts.get(CONF_COOLING_TEMPERATURE, []),
             *self.persons,
@@ -1152,6 +1158,8 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             await self.async_close_rooms(
                 [r for r in self._closing_rooms() if self.rooms[r].controlled_covers]
             )
+        elif action == ACTION_CLOSE_HEAT:
+            await self.async_close_heat()
         else:
             for prefix in (ACTION_OK_PREFIX, ACTION_OPEN_PREFIX, ACTION_CLOSE_PREFIX):
                 if action.startswith(prefix):
@@ -1556,10 +1564,29 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return AUTO_CLOSE_RAIN
         if close_reason is not None:
             return AUTO_CLOSE_ADVICE
+        if (
+            now - opening.since >= self.forgotten_thresholds.heat_after
+            and self._lets_heat_in(room, opening.reasons)
+        ):
+            return AUTO_CLOSE_HEAT_IN
         max_open = self.max_open(room)
         if max_open is not None and now - opening.since >= max_open:
             return AUTO_CLOSE_MAX_DURATION
         return None
+
+    def _lets_heat_in(self, room: RoomConfig, reasons: list[str]) -> bool:
+        """Return True when opening the room for these reasons lets heat in.
+
+        Only with the heat case on, and not when the room opens to cool or
+        to dry: then the opening is wanted.
+        """
+        if not self.heat_enabled or set(reasons) & {REASON_COOL, REASON_DRY}:
+            return False
+        return heat_coming_in(
+            self.outdoor.temperature,
+            self.trackers[room.room_id].readings.temperature,
+            self.forgotten_thresholds,
+        )
 
     async def _async_auto_open(self, room: RoomConfig, now: datetime) -> None:
         """Open the room's windows when it has an opportunity."""
@@ -1575,6 +1602,9 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
         reasons = self._auto_reasons(room)
         rest = self._auto_rest_until.get(room_id)
         if not reasons or (rest is not None and now < rest):
+            return
+        if self._lets_heat_in(room, reasons):
+            # Opened only to be closed again for the heat a moment later.
             return
         if (
             self.unsafe_reason() is not None
@@ -1662,6 +1692,15 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 self.lang,
                 "auto_close_max_duration",
                 minutes=texts.minutes(now - opening.since),
+            )
+        if reason == AUTO_CLOSE_HEAT_IN:
+            return texts.text(
+                self.lang,
+                "auto_close_heat_in",
+                outside=texts.number(self.lang, self.outdoor.temperature),
+                inside=texts.number(
+                    self.lang, self.trackers[room.room_id].readings.temperature
+                ),
             )
         if reason == AUTO_CLOSE_BLOCKED:
             return texts.text(
@@ -1752,19 +1791,103 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
 
     @property
     def manual_windows(self) -> list[str]:
-        """Return the manual windows watched for the rain and the cold."""
+        """Return the manual windows (contact sensors) watched."""
         windows = []
         for room in self.rooms.values():
             windows.extend(room.windows)
         windows.extend(self.options.get(CONF_EXTRA_WINDOWS, []))
         return list(dict.fromkeys(windows))
 
+    @property
+    def heat_enabled(self) -> bool:
+        """Return True when windows letting the heat in are reported.
+
+        On for a new installation; entries made before 1.1 start with it off
+        (migration).
+        """
+        return bool(self.options.get(CONF_FORGOTTEN_HEAT, True))
+
+    async def async_set_heat_enabled(self, enabled: bool) -> None:
+        """Turn the heat case on or off (switch), without a reload."""
+        self.options[CONF_FORGOTTEN_HEAT] = enabled
+        entry = self.config_entry
+        if entry.options.get(CONF_FORGOTTEN_HEAT) != enabled:
+            self.skip_reload = True
+            self.hass.config_entries.async_update_entry(
+                entry, options={**entry.options, CONF_FORGOTTEN_HEAT: enabled}
+            )
+        await self.async_evaluate()
+
+    def _window_rooms(self) -> dict[str, str]:
+        """Return window -> room id (the first room listing it)."""
+        rooms: dict[str, str] = {}
+        for room_id, room in self.rooms.items():
+            for entity_id in room.openings:
+                rooms.setdefault(entity_id, room_id)
+        return rooms
+
+    def house_temperature(self) -> float | None:
+        """Return the indoor temperature for the windows outside the rooms.
+
+        The reference sensors when set, otherwise the mean of the rooms.
+        """
+        if sensors := self.options.get(CONF_FORGOTTEN_INDOOR_TEMPERATURE):
+            return self._mean(sensors, temperature=True)
+        return calc.mean(t.readings.temperature for t in self.trackers.values())
+
+    def _heat_covers(self, now: datetime) -> list[str]:
+        """Return the motorized windows that may be reported for the heat.
+
+        Those Airing opened (a room in automatic mode, the night cooling) are
+        closed by Airing itself; those of a room in mode off are left alone.
+        """
+        covers = [c for room in self.rooms.values() for c in room.controlled_covers]
+        covers.extend(self.options.get(CONF_COOLING_COVERS, []))
+        managed = {
+            *self.auto_owned(),
+            *self.cooling.opened,
+            *(c for c, until in self._auto_closing.items() if now < until),
+        }
+        return [c for c in dict.fromkeys(covers) if c not in managed]
+
+    @staticmethod
+    def _opened_on_purpose(tracker: RoomTracker) -> bool:
+        """Return True when the room was opened to cool or dry it.
+
+        The window is open on purpose: the advice to close takes care of it.
+        """
+        opening = tracker.opening
+        return opening is not None and bool(
+            set(opening.get("reasons", [])) & {REASON_COOL, REASON_DRY}
+        )
+
     async def _async_update_forgotten(self, now: datetime) -> None:
         open_since: dict[str, datetime] = {}
-        for entity_id in self.manual_windows:
+        manual = self.manual_windows
+        for entity_id in manual:
             state = self.hass.states.get(entity_id)
             if state is not None and state.state == STATE_ON:
                 open_since[entity_id] = state.last_changed
+        window_rooms = self._window_rooms()
+        heat: set[str] = set()
+        indoor: dict[str, float | None] = {}
+        covers = self._heat_covers(now)
+        for cover in covers:
+            state = self.hass.states.get(cover)
+            if state is not None and self._cover_is_open(cover):
+                open_since[cover] = state.last_changed
+        house = self.house_temperature()
+        for entity_id in open_since:
+            room_id = window_rooms.get(entity_id)
+            tracker = self.trackers[room_id] if room_id else None
+            indoor[entity_id] = tracker.readings.temperature if tracker else house
+            if (
+                self.heat_enabled
+                # The night cooling lets the outdoor air in on purpose.
+                and not self.cooling.active
+                and (tracker is None or not self._opened_on_purpose(tracker))
+            ):
+                heat.add(entity_id)
         forgotten = self.forgotten
         th = self.forgotten_thresholds
         forgotten.update(
@@ -1773,6 +1896,9 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             raining=self.outdoor.raining,
             outdoor_temperature=self.outdoor.temperature,
             th=th,
+            indoor=indoor,
+            heat=heat,
+            weather=set(manual),
         )
         recipients = self._house_recipients()
         if forgotten.to_clear(set(open_since)):
@@ -1783,10 +1909,11 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
             return
         if not forgotten.to_notify(now, th):
             return
-        new = sorted(set(forgotten.forgotten) - forgotten.notified)
+        new = sorted(set(forgotten.forgotten) - set(forgotten.notified))
         forgotten.mark_notified(now)
-        rain = [w for w, r in forgotten.forgotten.items() if r == FORGOTTEN_RAIN]
-        cold = [w for w, r in forgotten.forgotten.items() if r == FORGOTTEN_COLD]
+        rain = forgotten.windows(FORGOTTEN_RAIN)
+        cold = forgotten.windows(FORGOTTEN_COLD)
+        hot = forgotten.windows(FORGOTTEN_HEAT)
         self.hass.bus.async_fire(
             EVENT_WINDOW_FORGOTTEN,
             {
@@ -1795,6 +1922,11 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                 "reasons": forgotten.reasons,
                 "rain": rain,
                 "cold": cold,
+                "heat": hot,
+                "outdoor": _round(self.outdoor.temperature),
+                "indoor": {
+                    w: _round(indoor.get(w)) for w in sorted(forgotten.forgotten)
+                },
             },
         )
         if self.notifications_suspended:
@@ -1813,12 +1945,46 @@ class AiringCoordinator(DataUpdateCoordinator[None]):
                     outside=texts.number(self.lang, self.outdoor.temperature),
                 )
             )
+        # One sentence per place: a room, or the house for the other windows.
+        places: dict[str | None, list[str]] = {}
+        for entity_id in hot:
+            places.setdefault(window_rooms.get(entity_id), []).append(entity_id)
+        for room_id, windows in places.items():
+            parts.append(
+                texts.text(
+                    self.lang,
+                    "forgotten_heat",
+                    windows=self._names(windows),
+                    outside=texts.number(self.lang, self.outdoor.temperature),
+                    inside=texts.number(self.lang, indoor.get(windows[0])),
+                    place=self.rooms[room_id].name
+                    if room_id
+                    else texts.text(self.lang, "house"),
+                )
+            )
+        actions = (
+            [
+                {
+                    "action": ACTION_CLOSE_HEAT,
+                    "title": texts.text(self.lang, "close_button"),
+                }
+            ]
+            if any(w in covers for w in hot)
+            else None
+        )
         await self.notifier.async_send(
             tag=TAG_FORGOTTEN,
             title=texts.text(self.lang, "title"),
             message=" ".join(parts),
             recipients=recipients,
+            actions=actions,
         )
+
+    async def async_close_heat(self) -> None:
+        """Close the motorized windows letting the heat in (Close button)."""
+        for entity_id in self.forgotten.windows(FORGOTTEN_HEAT):
+            if entity_id.startswith("cover.") and self._cover_is_open(entity_id):
+                await self._async_close_cover(entity_id)
 
     async def _async_daily_clear(self, _now: datetime) -> None:
         """Remove yesterday's proposal everywhere."""

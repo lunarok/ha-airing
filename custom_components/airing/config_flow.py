@@ -54,7 +54,12 @@ from .const import (
     CONF_DRY_POSITION,
     CONF_EXTRA_WINDOWS,
     CONF_FORGOTTEN_COLD_AFTER,
+    CONF_FORGOTTEN_COLD_DELTA,
     CONF_FORGOTTEN_COLD_OUTDOOR,
+    CONF_FORGOTTEN_HEAT_AFTER,
+    CONF_FORGOTTEN_HEAT_DELTA,
+    CONF_FORGOTTEN_HEAT_INDOOR_MIN,
+    CONF_FORGOTTEN_INDOOR_TEMPERATURE,
     CONF_FORGOTTEN_RAIN_DELAY,
     CONF_FORGOTTEN_REMINDER,
     CONF_GUST_CLOSE,
@@ -339,6 +344,10 @@ FORGOTTEN_FIELDS: list[tuple[str, selector.Selector]] = [
     (CONF_FORGOTTEN_RAIN_DELAY, _number(0, 60, 1, "min")),
     (CONF_FORGOTTEN_COLD_AFTER, _number(0, 240, 1, "min")),
     (CONF_FORGOTTEN_COLD_OUTDOOR, _number(-20, 30, 0.5, "°C")),
+    (CONF_FORGOTTEN_COLD_DELTA, _number(0, 20, 0.5, "°C")),
+    (CONF_FORGOTTEN_HEAT_AFTER, _number(0, 240, 1, "min")),
+    (CONF_FORGOTTEN_HEAT_DELTA, _number(0, 10, 0.5, "°C")),
+    (CONF_FORGOTTEN_HEAT_INDOOR_MIN, _number(15, 35, 0.5, "°C")),
     (CONF_FORGOTTEN_REMINDER, _number(5, 720, 5, "min")),
 ]
 
@@ -368,6 +377,10 @@ def _forgotten_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_EXTRA_WINDOWS, default=values.get(CONF_EXTRA_WINDOWS, [])
             ): _entities("binary_sensor"),
+            vol.Optional(
+                CONF_FORGOTTEN_INDOOR_TEMPERATURE,
+                default=values.get(CONF_FORGOTTEN_INDOOR_TEMPERATURE, []),
+            ): _entities("sensor", "temperature"),
             **_fields_schema(values, FORGOTTEN_FIELDS),
         }
     )
@@ -425,7 +438,7 @@ class AiringConfigFlow(ConfigFlow, domain=DOMAIN):
     """Create the Airing entry."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self) -> None:
         """Initialize."""

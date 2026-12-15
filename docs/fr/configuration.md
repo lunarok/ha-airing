@@ -147,13 +147,23 @@ Paramètres → Appareils et services → Airing → **Configurer** : extérieur
 
 ### Fenêtres oubliées
 
-Les capteurs d'ouverture de toutes les pièces sont surveillés, plus les **Autres fenêtres** (cuisine, salle de bain… hors des pièces). Les fenêtres motorisées relèvent de la sécurité ci-dessous.
+Les capteurs d'ouverture de toutes les pièces sont surveillés, plus les **Autres fenêtres** (cuisine, salle de bain… hors des pièces). Pour la pluie et le froid, les fenêtres motorisées relèvent de la sécurité ci-dessous.
 
 | Réglage | Par défaut |
 |---|---|
 | Pluie : ouverte sous la pluie depuis | 2 min (une fenêtre déjà ouverte quand la pluie commence est signalée tout de suite) |
 | Froid : ouverte depuis / dehors sous | 30 min / 15 °C |
+| Froid : aussi plus froid dehors que dedans de | 0 °C (désactivé : le seuil extérieur seul) |
+| Chaleur : ouverte depuis | 15 min |
+| Chaleur : plus chaud dehors que dedans de | 1 °C |
+| Chaleur : dedans au-dessus de | 24 °C |
+| Température intérieure des autres fenêtres | Vide : la moyenne des pièces |
 | Rappel toutes les | 60 min |
+
+**Chaleur qui entre** (été) : une fenêtre ouverte depuis 15 min alors qu'il fait au moins 1 °C de plus dehors que dedans, avec plus de 24 °C dedans, est signalée : « 🌡️ Il fait 31,0 °C dehors et 25,0 °C dedans (Chambre) : ferme Fenêtre chambre pour garder la fraîcheur. » Dedans, c'est la température de la pièce de la fenêtre ; pour les autres fenêtres, les capteurs de référence ou la moyenne des pièces. Rien n'est signalé quand la pièce a été ouverte pour la rafraîchir ou l'assécher (le conseil « tu peux refermer » s'en charge), ni pendant le rafraîchissement de nuit. Le signalement disparaît quand la fenêtre est refermée ou dès qu'il ne fait plus plus chaud dehors.
+
+- Les fenêtres motorisées des pièces (mode Notification ou Automatique) et celles du rafraîchissement de nuit sont aussi surveillées pour la chaleur. Ouvertes à la main, elles reçoivent la notification avec un bouton **Fermer**. Ouvertes par une pièce en mode automatique, la pièce les referme elle-même (cause `heat_in`) et ne les rouvre pas tant qu'il fait plus chaud dehors, sauf pour rafraîchir ou assécher.
+- S'active et se désactive avec l'interrupteur **Signaler la chaleur qui entre** : allumé pour une nouvelle installation, **éteint après une mise à jour depuis la 1.0** (rien ne change tant que vous ne l'allumez pas).
 
 La notification part vers les personnes présentes (tout le monde si personne n'est à la maison) et disparaît quand les fenêtres sont refermées.
 

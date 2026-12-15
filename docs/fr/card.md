@@ -26,7 +26,7 @@ Cela suffit : Airing n'a qu'une entrée, et la carte trouve seule ses pièces.
 - Des boutons, comme sur les notifications : **Ok** (fait taire la proposition pour cette pièce), **Ouvrir** (ouvre ses fenêtres motorisées, refusé sous la pluie ou par vent fort), **Fermer** (ferme ses fenêtres motorisées ; pour une ouverture automatique, la pièce les laisse).
 - Une pièce dont le suivi est coupé est grisée.
 
-**Bandeau maison** : température extérieure, pluie, rafales, nuit, quelqu'un à la maison, **fenêtres oubliées** (en rouge), rafraîchissement de nuit en cours, et deux interrupteurs : rafraîchissement de nuit et notifications.
+**Bandeau maison** : température extérieure, pluie, rafales, nuit, quelqu'un à la maison, **fenêtres oubliées** (en rouge, une puce par raison avec son icône : pluie, froid, chaleur), rafraîchissement de nuit en cours, et deux interrupteurs : rafraîchissement de nuit et notifications.
 
 **Journal du jour** : une frise par pièce de minuit à minuit, avec les ouvertures (barres), les **ouvertures automatiques** (barres rayées), l'occasion en cours (hachurée) et les occasions manquées (en orange), un trait rouge pour l'heure actuelle, un bilan en une ligne (« 3 ouverture(s), dont 2 utile(s) · 1 automatique(s) · 1 occasion(s) manquée(s) ») et les dernières ouvertures avec leur effet (humidité absolue avant → après, ou température pour une pièce sans humidité).
 

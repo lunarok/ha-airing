@@ -62,6 +62,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "cooling_closed": "☀️ Night cooling over ({reason}): {count} window(s) closed. Remember to close the manual windows.",
         "forgotten_rain": "🌧️ Open in the rain: {windows}.",
         "forgotten_cold": "🥶 Open in the cold ({outside} °C outside): {windows}.",
+        "forgotten_heat": "🌡️ It is {outside} °C outside and {inside} °C inside ({place}): close {windows} to keep the cool.",
+        "house": "house",
         "auto_opened": "🤖 {room}: {windows} opened to {position} % to {reason}.",
         "auto_closed": "🪟 {room}: {windows} closed ({why}).",
         "auto_close_max_duration": "open for {minutes} min",
@@ -70,6 +72,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "auto_close_rain": "rain",
         "auto_close_wind": "strong wind",
         "auto_close_disabled": "automatic mode turned off",
+        "auto_close_heat_in": "warmer outside: {outside} °C vs {inside} °C",
     },
     "fr": {
         "title": "Aération",
@@ -121,6 +124,8 @@ _TEXTS: dict[str, dict[str, str]] = {
         "cooling_closed": "☀️ Fin du rafraîchissement de nuit ({reason}) : {count} fenêtre(s) refermée(s). Pense à refermer les fenêtres manuelles.",
         "forgotten_rain": "🌧️ Ouvert sous la pluie : {windows}.",
         "forgotten_cold": "🥶 Ouvert dans le froid ({outside} °C dehors) : {windows}.",
+        "forgotten_heat": "🌡️ Il fait {outside} °C dehors et {inside} °C dedans ({place}) : ferme {windows} pour garder la fraîcheur.",
+        "house": "maison",
         "auto_opened": "🤖 {room} : {windows} ouverte(s) à {position} % pour {reason}.",
         "auto_closed": "🪟 {room} : {windows} refermée(s) ({why}).",
         "auto_close_max_duration": "ouverte depuis {minutes} min",
@@ -129,6 +134,7 @@ _TEXTS: dict[str, dict[str, str]] = {
         "auto_close_rain": "pluie",
         "auto_close_wind": "vent fort",
         "auto_close_disabled": "mode automatique désactivé",
+        "auto_close_heat_in": "plus chaud dehors : {outside} °C contre {inside} °C",
     },
 }
 

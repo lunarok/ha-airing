@@ -87,6 +87,15 @@ CONF_FORGOTTEN_RAIN_DELAY: Final = "forgotten_rain_delay"
 CONF_FORGOTTEN_COLD_AFTER: Final = "forgotten_cold_after"
 CONF_FORGOTTEN_COLD_OUTDOOR: Final = "forgotten_cold_outdoor"
 CONF_FORGOTTEN_REMINDER: Final = "forgotten_reminder"
+# Cold (1.1, optional): also colder outside than inside by this much (0: off)
+CONF_FORGOTTEN_COLD_DELTA: Final = "forgotten_cold_delta"
+# Heat coming in (1.1): turned on and off by its switch
+CONF_FORGOTTEN_HEAT: Final = "forgotten_heat"
+CONF_FORGOTTEN_HEAT_AFTER: Final = "forgotten_heat_after"
+CONF_FORGOTTEN_HEAT_DELTA: Final = "forgotten_heat_delta"
+CONF_FORGOTTEN_HEAT_INDOOR_MIN: Final = "forgotten_heat_indoor_min"
+# Indoor temperature of the windows outside the rooms (empty: mean of the rooms)
+CONF_FORGOTTEN_INDOOR_TEMPERATURE: Final = "forgotten_indoor_temperature"
 
 # Night cooling with motorized windows (options)
 CONF_COOLING_COVERS: Final = "cooling_covers"
@@ -127,6 +136,10 @@ DEFAULTS: Final[dict[str, float | int | str]] = {
     CONF_FORGOTTEN_COLD_AFTER: 30,
     CONF_FORGOTTEN_COLD_OUTDOOR: 15.0,
     CONF_FORGOTTEN_REMINDER: 60,
+    CONF_FORGOTTEN_COLD_DELTA: 0.0,
+    CONF_FORGOTTEN_HEAT_AFTER: 15,
+    CONF_FORGOTTEN_HEAT_DELTA: 1.0,
+    CONF_FORGOTTEN_HEAT_INDOOR_MIN: 24.0,
     CONF_COOLING_POSITION: 25,
     CONF_COOLING_START_MIN: 23.0,
     CONF_COOLING_DELTA: 2.0,
@@ -219,6 +232,7 @@ AUTO_CLOSE_RAIN: Final = "rain"
 AUTO_CLOSE_WIND: Final = "wind"
 AUTO_CLOSE_MANUAL: Final = "manual"
 AUTO_CLOSE_DISABLED: Final = "disabled"
+AUTO_CLOSE_HEAT_IN: Final = "heat_in"
 AUTO_CLOSE_REASONS: Final = [
     AUTO_CLOSE_ADVICE,
     AUTO_CLOSE_MAX_DURATION,
@@ -228,6 +242,7 @@ AUTO_CLOSE_REASONS: Final = [
     AUTO_CLOSE_WIND,
     AUTO_CLOSE_MANUAL,
     AUTO_CLOSE_DISABLED,
+    AUTO_CLOSE_HEAT_IN,
 ]
 
 # Notifications
@@ -245,6 +260,9 @@ ACTION_OPEN_PREFIX: Final = "AIRING_OPEN_"
 ACTION_OPEN_ALL: Final = "AIRING_OPEN_ALL"
 ACTION_CLOSE_PREFIX: Final = "AIRING_CLOSE_"
 ACTION_CLOSE_ALL: Final = "AIRING_CLOSE_ALL"
+# Close the motorized windows letting the heat in (forgotten windows).
+# Not under ACTION_CLOSE_PREFIX, which is followed by a room id.
+ACTION_CLOSE_HEAT: Final = "AIRING_HEAT_CLOSE"
 MAX_BUTTONS_PER_ROOM: Final = 3
 # Android shows at most 3 buttons on a notification.
 MAX_BUTTONS: Final = 3
@@ -286,3 +304,5 @@ COOLING_REASON_DISABLED: Final = "disabled"
 
 FORGOTTEN_RAIN: Final = "rain"
 FORGOTTEN_COLD: Final = "cold"
+FORGOTTEN_HEAT: Final = "heat"
+FORGOTTEN_REASONS: Final = [FORGOTTEN_RAIN, FORGOTTEN_COLD, FORGOTTEN_HEAT]

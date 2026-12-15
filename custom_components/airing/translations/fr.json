@@ -232,19 +232,29 @@
       },
       "forgotten": {
         "title": "Fenêtres oubliées",
-        "description": "Les capteurs d'ouverture des pièces sont surveillés, plus les fenêtres ci-dessous. Les fenêtres motorisées sont refermées par la sécurité pluie et vent.",
+        "description": "Les capteurs d'ouverture des pièces sont surveillés, plus les fenêtres ci-dessous : sous la pluie, dans le froid et quand elles font entrer la chaleur. Les fenêtres motorisées ne sont surveillées que pour la chaleur (la sécurité pluie et vent les referme) ; celles qu'Airing a ouvertes, il les referme lui-même. Le cas de la chaleur s'active avec l'interrupteur « Signaler la chaleur qui entre ».",
         "data": {
           "extra_windows": "Autres fenêtres",
+          "forgotten_indoor_temperature": "Température intérieure des autres fenêtres",
           "forgotten_rain_delay": "Pluie : ouverte sous la pluie depuis",
           "forgotten_cold_after": "Froid : ouverte depuis",
           "forgotten_cold_outdoor": "Froid : dehors sous",
+          "forgotten_cold_delta": "Froid : aussi plus froid dehors que dedans de",
+          "forgotten_heat_after": "Chaleur : ouverte depuis",
+          "forgotten_heat_delta": "Chaleur : plus chaud dehors que dedans de",
+          "forgotten_heat_indoor_min": "Chaleur : dedans au-dessus de",
           "forgotten_reminder": "Rappel toutes les"
         },
         "data_description": {
           "extra_windows": "Capteurs d'ouverture de fenêtres hors des pièces (cuisine, salle de bain…).",
+          "forgotten_indoor_temperature": "Comparée à la température extérieure pour les autres fenêtres. Vide : la moyenne des pièces.",
           "forgotten_rain_delay": "Une fenêtre ouverte sous la pluie est signalée après ce délai. Une fenêtre déjà ouverte quand la pluie commence est signalée tout de suite.",
           "forgotten_cold_after": "Une fenêtre ouverte depuis ce temps dans le froid est signalée.",
           "forgotten_cold_outdoor": "Il fait froid sous cette température extérieure.",
+          "forgotten_cold_delta": "Facultatif : une fenêtre n'est signalée pour le froid que si la pièce (ou la maison) est plus chaude que dehors d'au moins cet écart. 0 : le seuil extérieur seul.",
+          "forgotten_heat_after": "Une fenêtre ouverte depuis ce temps alors qu'il fait plus chaud dehors que dedans est signalée (« ferme pour garder la fraîcheur »). Pas quand la pièce est ouverte pour la rafraîchir ou l'assécher, ni pendant le rafraîchissement de nuit.",
+          "forgotten_heat_delta": "Il doit faire au moins cet écart de plus dehors que dedans. Le signalement disparaît dès qu'il ne fait plus plus chaud dehors.",
+          "forgotten_heat_indoor_min": "Seulement quand la pièce (ou la maison) est plus chaude que ça : en dessous, la chaleur est la bienvenue.",
           "forgotten_reminder": "Rappel tant que des fenêtres restent oubliées."
         }
       },
@@ -490,8 +500,12 @@
             "name": "Raisons",
             "state": {
               "rain": "Pluie",
-              "cold": "Froid"
+              "cold": "Froid",
+              "heat": "Chaleur"
             }
+          },
+          "window_reasons": {
+            "name": "Raison par fenêtre"
           }
         }
       },
@@ -531,7 +545,8 @@
               "rain": "Pluie",
               "wind": "Vent fort",
               "manual": "Reprise en main",
-              "disabled": "Mode automatique désactivé"
+              "disabled": "Mode automatique désactivé",
+              "heat_in": "Plus chaud dehors"
             }
           }
         }
@@ -887,6 +902,9 @@
       },
       "night_cooling": {
         "name": "Rafraîchissement de nuit"
+      },
+      "forgotten_heat": {
+        "name": "Signaler la chaleur qui entre"
       }
     }
   },

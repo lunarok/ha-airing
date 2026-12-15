@@ -12,7 +12,7 @@
 - **Fenêtres motorisées** : boutons **Ouvrir** et **Fermer** dans les notifications, ou une pièce en **mode automatique** qui les ouvre seule (pour assécher, rafraîchir ou renouveler l'air, à la position choisie) et referme ce qu'elle a ouvert quand l'air est renouvelé, après une durée maximale, la nuit, quand l'alarme est armée, sous la pluie ou par vent fort.
 - **Pièces sans hygromètre** : une pièce avec une sonde de température seule peut quand même être rafraîchie (un palier ou une salle de bain sous les toits).
 - **Rafraîchissement de nuit** : ouvre les fenêtres de toit le soir et la nuit quand il fait chaud dedans et plus frais dehors, et referme ce qu'elle a ouvert. La **sécurité pluie et vent** referme toute fenêtre motorisée ouverte.
-- **Fenêtres oubliées** : alerte quand une fenêtre reste ouverte sous la pluie ou dans le froid.
+- **Fenêtres oubliées** : alerte quand une fenêtre reste ouverte sous la pluie, dans le froid, ou fait entrer la chaleur un jour d'été.
 - Dit quand on **peut refermer**.
 - Plusieurs capteurs par pièce : moyennés, et les autres prennent le relais si l'un tombe en panne.
 - Journal persistant, action `airing.get_journal` avec un bilan prêt à lire.
@@ -47,6 +47,7 @@ Paramètres → Appareils et services → Ajouter une intégration → **Airing*
 | 0.3 ✓ | Pièces sans hygromètre, ouverture et fermeture automatiques des fenêtres motorisées par pièce, rappel de durée maximale d'ouverture, « prévenir même absent » par pièce |
 | 0.4 ✓ | Carte Lovelace : tuiles par pièce avec mode des fenêtres, ouverture automatique et boutons, bandeau maison, journal du jour |
 | 1.0 ✓ | Capteurs de CO2 facultatifs par pièce : occasion « renouveler l'air », « tu peux refermer » quand le CO2 est redescendu, mode automatique, journal, carte |
+| 1.1 ✓ | Fenêtres oubliées qui font entrer la chaleur (été), avec un interrupteur ; écart de froid facultatif par rapport à la pièce |
 | Plus tard | La prévision météo pour le meilleur moment |
 
 ## Licence

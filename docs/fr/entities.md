@@ -50,8 +50,9 @@ Les valeurs de l'intégration Thermal Comfort, pour chaque pièce et pour l'ext�
 | Quelqu'un à la maison | `binary_sensor` (attribut `persons`) |
 | Humidité absolue extérieure | `sensor`, g/m³ |
 | Point de rosée et valeurs de confort extérieurs | `sensor` (voir plus haut) |
-| Fenêtres oubliées | `binary_sensor` (problème) ; attributs `windows`, `reasons` (`rain`, `cold`) |
+| Fenêtres oubliées | `binary_sensor` (problème) ; attributs `windows`, `reasons` (`rain`, `cold`, `heat`), `window_reasons` (raison par fenêtre) |
 | Rafraîchissement de nuit | `switch` (éteint par défaut) |
+| Signaler la chaleur qui entre | `switch` (allumé pour une nouvelle installation, éteint après une mise à jour depuis la 1.0) |
 | Rafraîchissement de nuit en cours | `binary_sensor` ; attribut `windows` (celles qu'il a ouvertes) |
 | Température intérieure du rafraîchissement | `sensor`, °C (moyenne de ses capteurs) |
 | Suspendre les notifications | `switch` (vacances) |

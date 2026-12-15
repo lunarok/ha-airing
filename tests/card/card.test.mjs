@@ -70,6 +70,24 @@ test("house banner: forgotten window and switches", () => {
   assert.doesNotMatch(hidden, /class="house"/);
 });
 
+test("house banner: one chip per forgotten reason, with its icon", () => {
+  const data = {
+    ...DATA,
+    house: {
+      ...DATA.house,
+      forgotten: [
+        { name: "Kitchen window", reason: "rain" },
+        { name: "Bedroom window", reason: "heat" },
+      ],
+    },
+  };
+  const html = renderCard(data, {}, EN);
+  assert.match(html, /mdi:weather-pouring.*Forgotten: Kitchen window \(rain\)/s);
+  assert.match(html, /mdi:sun-thermometer"><\/ha-icon><span>Forgotten: Bedroom window \(heat\)/);
+  const fr = renderCard(data, {}, { ...EN, lang: "fr" });
+  assert.match(fr, /Bedroom window \(chaleur\)/);
+});
+
 test("today's journal marks automatic openings", () => {
   const rooms = selectRooms(DATA, {});
   const segments = timelineSegments(DATA, rooms, NOW);
